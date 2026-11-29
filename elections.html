@@ -296,6 +296,78 @@
 
         </section>
 
+        
+<section class="section" id="create-election">
+
+    <h2>Create New Election</h2>
+
+    <form id="createElectionForm">
+
+        <div class="form-group">
+            <label for="electionTitle">Election Title</label>
+            <input
+                type="text"
+                id="electionTitle"
+                placeholder="e.g. AYLI Cohort 13 Student Government Election"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="electionCohort">Select Cohort</label>
+            <select id="electionCohort" required>
+                <option value="">Select Cohort</option>
+                <option value="Cohort 12">Cohort 12</option>
+                <option value="Cohort 13">Cohort 13</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="electionDescription">Election Description</label>
+            <textarea
+                id="electionDescription"
+                placeholder="Enter election description"
+                rows="4"
+            ></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="electionType">Voting Method</label>
+            <select id="electionType" required>
+                <option value="both">Individual and Party Voting</option>
+                <option value="individual">Individual Voting Only</option>
+                <option value="party">Party Voting Only</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="electionStart">Election Opening Date and Time</label>
+            <input
+                type="datetime-local"
+                id="electionStart"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="electionEnd">Election Closing Date and Time</label>
+            <input
+                type="datetime-local"
+                id="electionEnd"
+                required
+            >
+        </div>
+
+        <button type="submit">
+            Create Election
+        </button>
+
+        <p id="electionMessage"></p>
+
+    </form>
+
+</section>
+
 
         <section class="section" id="elections">
 
