@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AYLI Election Administration</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            color: #263238;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background: #102b46;
+            color: white;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 25px 15px;
+        }
+
+        .brand {
+            text-align: center;
+            padding-bottom: 30px;
+            border-bottom: 1px solid #ffffff30;
+        }
+
+        .brand h2 {
+            color: #f4c542;
+            font-size: 23px;
+        }
+
+        .brand p {
+            font-size: 12px;
+            margin-top: 8px;
+            color: #dce6ef;
+        }
+
+        .sidebar nav {
+            margin-top: 30px;
+        }
+
+        .sidebar nav a {
+            display: block;
+            padding: 14px;
+            margin-bottom: 8px;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #1c527d;
+            color: #f4c542;
+        }
+
+        .main {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .topbar h1 {
+            color: #102b46;
+            font-size: 25px;
+        }
+
+        .admin-label {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .welcome {
+            background: #102b46;
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .welcome h2 {
+            color: #f4c542;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 9px;
+            border-left: 4px solid #f4c542;
+            box-shadow: 0 2px 8px #00000008;
+        }
+
+        .stat-card p {
+            color: #687786;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            color: #102b46;
+            font-size: 28px;
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 9px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px #00000008;
+        }
+
+        .section h2 {
+            color: #102b46;
+            margin-bottom: 18px;
+            font-size: 19px;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .action-card {
+            border: 1px solid #e2e8ef;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .action-card h3 {
+            color: #102b46;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .action-card p {
+            color: #687786;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .status {
+            display: inline-block;
+            background: #fff4d6;
+            color: #8a6500;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 200px;
+            }
+
+            .main {
+                margin-left: 200px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .quick-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .sidebar nav {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .stats,
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <h2>AYLI</h2>
+            <p>ONLINE ELECTION SYSTEM</p>
+        </div>
+
+        <nav>
+            <a href="#" class="active">Dashboard</a>
+            <a href="#elections">Manage Elections</a>
+            <a href="#positions">Electoral Positions</a>
+            <a href="#parties">Political Parties</a>
+            <a href="#candidates">Candidates</a>
+            <a href="#results">Election Results</a>
+            <a href="index.html">Main Admin System</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="main">
+
+        <div class="topbar">
+            <h1>Election Administration</h1>
+            <div class="admin-label">
+                AYLI Administrator
+            </div>
+        </div>
+
+
+        <section class="welcome">
+            <h2>Welcome to AYLI Elections</h2>
+
+            <p>
+                Manage cohort elections, electoral positions,
+                political parties, candidates, voting activities
+                and election results through the AYLI Online
+                Student Election System.
+            </p>
+        </section>
+
+
+        <section class="stats">
+
+            <div class="stat-card">
+                <p>Total Elections</p>
+                <h2>0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Registered Candidates</p>
+                <h2>0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Political Parties</p>
+                <h2>0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Eligible Voters</p>
+                <h2>0</h2>
+            </div>
+
+        </section>
+
+
+        <section class="section" id="elections">
+
+            <h2>Election Management</h2>
+
+            <div class="quick-actions">
+
+                <div class="action-card">
+                    <h3>Create Election</h3>
+                    <p>Create and configure an election for a specific AYLI cohort.</p>
+                    <span class="status">Coming next</span>
+                </div>
+
+                <div class="action-card" id="positions">
+                    <h3>Electoral Positions</h3>
+                    <p>Configure the leadership positions students will contest.</p>
+                    <span class="status">Coming next</span>
+                </div>
+
+                <div class="action-card" id="parties">
+                    <h3>Political Parties</h3>
+                    <p>Register parties, abbreviations, logos and manifestos.</p>
+                    <span class="status">Coming next</span>
+                </div>
+
+                <div class="action-card" id="candidates">
+                    <h3>Candidate Management</h3>
+                    <p>Register candidates, upload photos and approve applications.</p>
+                    <span class="status">Coming next</span>
+                </div>
+
+                <div class="action-card">
+                    <h3>Voter Management</h3>
+                    <p>Manage eligible students according to their cohort.</p>
+                    <span class="status">Coming next</span>
+                </div>
+
+                <div class="action-card" id="results">
+                    <h3>Election Results</h3>
+                    <p>Monitor voting and publish approved election results.</p>
+                    <span class="status">Coming next</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section class="section">
+
+            <h2>Recent Election Activities</h2>
+
+            <p style="color:#687786; font-size:14px;">
+                No election activities have been recorded yet.
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
