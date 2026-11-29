@@ -19,6 +19,7 @@
             color: #263238;
         }
 
+        /* SIDEBAR */
         .sidebar {
             width: 250px;
             height: 100vh;
@@ -28,6 +29,7 @@
             left: 0;
             top: 0;
             padding: 25px 15px;
+            overflow-y: auto;
         }
 
         .brand {
@@ -59,6 +61,7 @@
             text-decoration: none;
             border-radius: 6px;
             font-size: 14px;
+            transition: 0.2s;
         }
 
         .sidebar nav a:hover,
@@ -67,9 +70,11 @@
             color: #f4c542;
         }
 
+        /* MAIN CONTENT */
         .main {
             margin-left: 250px;
             padding: 30px;
+            min-height: 100vh;
         }
 
         .topbar {
@@ -91,8 +96,10 @@
             padding: 12px 18px;
             border-radius: 8px;
             font-size: 13px;
+            box-shadow: 0 2px 8px #00000008;
         }
 
+        /* WELCOME */
         .welcome {
             background: #102b46;
             color: white;
@@ -111,9 +118,10 @@
             line-height: 1.6;
         }
 
+        /* STATISTICS */
         .stats {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 18px;
             margin-bottom: 30px;
         }
@@ -137,6 +145,7 @@
             font-size: 28px;
         }
 
+        /* GENERAL SECTIONS */
         .section {
             background: white;
             padding: 25px;
@@ -147,13 +156,98 @@
 
         .section h2 {
             color: #102b46;
-            margin-bottom: 18px;
-            font-size: 19px;
+            margin-bottom: 20px;
+            font-size: 20px;
         }
 
+        /* CREATE ELECTION FORM */
+        #create-election {
+            border-top: 4px solid #f4c542;
+        }
+
+        #createElectionForm {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px 24px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            min-width: 0;
+        }
+
+        .form-group label {
+            color: #26364d;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #d5dce6;
+            border-radius: 7px;
+            background: #f9fafc;
+            color: #26364d;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-group textarea {
+            min-height: 115px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #d5a42b;
+            box-shadow: 0 0 0 3px #f4c54225;
+            background: white;
+        }
+
+        .form-help {
+            color: #778391;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .form-button-area {
+            grid-column: 1 / -1;
+            margin-top: 5px;
+        }
+
+        .create-button {
+            background: #102b46;
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .create-button:hover {
+            background: #f4c542;
+            color: #102b46;
+        }
+
+        #electionMessage {
+            margin-top: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* QUICK ACTION CARDS */
         .quick-actions {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 15px;
         }
 
@@ -161,6 +255,12 @@
             border: 1px solid #e2e8ef;
             padding: 20px;
             border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .action-card:hover {
+            border-color: #d5a42b;
+            box-shadow: 0 3px 12px #0000000c;
         }
 
         .action-card h3 {
@@ -185,6 +285,17 @@
             margin-top: 12px;
         }
 
+        /* RESPONSIVE DESIGN */
+        @media (max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .quick-actions {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width: 900px) {
             .sidebar {
                 width: 200px;
@@ -192,18 +303,11 @@
 
             .main {
                 margin-left: 200px;
-            }
-
-            .stats {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .quick-actions {
-                grid-template-columns: repeat(2, 1fr);
+                padding: 22px;
             }
         }
 
-        @media (max-width: 600px) {
+        @media (max-width: 650px) {
             .sidebar {
                 position: relative;
                 width: 100%;
@@ -212,17 +316,33 @@
 
             .sidebar nav {
                 display: grid;
-                grid-template-columns: repeat(2, 1fr);
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 5px;
+            }
+
+            .sidebar nav a {
+                margin-bottom: 0;
+                padding: 11px;
+                font-size: 12px;
             }
 
             .main {
                 margin-left: 0;
-                padding: 18px;
+                padding: 16px;
+            }
+
+            .topbar h1 {
+                font-size: 21px;
             }
 
             .stats,
-            .quick-actions {
+            .quick-actions,
+            #createElectionForm {
                 grid-template-columns: 1fr;
+            }
+
+            .section {
+                padding: 18px;
             }
         }
     </style>
@@ -230,6 +350,7 @@
 
 <body>
 
+    <!-- SIDEBAR -->
     <aside class="sidebar">
 
         <div class="brand">
@@ -249,17 +370,18 @@
 
     </aside>
 
-
+    <!-- MAIN CONTENT -->
     <main class="main">
 
         <div class="topbar">
             <h1>Election Administration</h1>
+
             <div class="admin-label">
                 AYLI Administrator
             </div>
         </div>
 
-
+        <!-- WELCOME -->
         <section class="welcome">
             <h2>Welcome to AYLI Elections</h2>
 
@@ -271,7 +393,7 @@
             </p>
         </section>
 
-
+        <!-- STATISTICS -->
         <section class="stats">
 
             <div class="stat-card">
@@ -296,79 +418,115 @@
 
         </section>
 
-        
-<section class="section" id="create-election">
+        <!-- CREATE ELECTION -->
+        <section class="section" id="create-election">
 
-    <h2>Create New Election</h2>
+            <h2>Create New Election</h2>
 
-    <form id="createElectionForm">
+            <p class="form-help" style="margin-bottom: 22px;">
+                Set up a student election for an AYLI cohort.
+                Complete the information below.
+            </p>
 
-        <div class="form-group">
-            <label for="electionTitle">Election Title</label>
-            <input
-                type="text"
-                id="electionTitle"
-                placeholder="e.g. AYLI Cohort 13 Student Government Election"
-                required
-            >
-        </div>
+            <form id="createElectionForm">
 
-        <div class="form-group">
-            <label for="electionCohort">Select Cohort</label>
-            <select id="electionCohort" required>
-                <option value="">Select Cohort</option>
-                <option value="Cohort 12">Cohort 12</option>
-                <option value="Cohort 13">Cohort 13</option>
-            </select>
-        </div>
+                <div class="form-group">
+                    <label for="electionTitle">
+                        Election Title
+                    </label>
 
-        <div class="form-group">
-            <label for="electionDescription">Election Description</label>
-            <textarea
-                id="electionDescription"
-                placeholder="Enter election description"
-                rows="4"
-            ></textarea>
-        </div>
+                    <input
+                        type="text"
+                        id="electionTitle"
+                        placeholder="e.g. AYLI Cohort 13 Student Government Election"
+                        required
+                    >
+                </div>
 
-        <div class="form-group">
-            <label for="electionType">Voting Method</label>
-            <select id="electionType" required>
-                <option value="both">Individual and Party Voting</option>
-                <option value="individual">Individual Voting Only</option>
-                <option value="party">Party Voting Only</option>
-            </select>
-        </div>
+                <div class="form-group">
+                    <label for="electionCohort">
+                        Select Cohort
+                    </label>
 
-        <div class="form-group">
-            <label for="electionStart">Election Opening Date and Time</label>
-            <input
-                type="datetime-local"
-                id="electionStart"
-                required
-            >
-        </div>
+                    <select id="electionCohort" required>
+                        <option value="">Select Cohort</option>
+                        <option value="Cohort 12">Cohort 12</option>
+                        <option value="Cohort 13">Cohort 13</option>
+                    </select>
+                </div>
 
-        <div class="form-group">
-            <label for="electionEnd">Election Closing Date and Time</label>
-            <input
-                type="datetime-local"
-                id="electionEnd"
-                required
-            >
-        </div>
+                <div class="form-group">
+                    <label for="electionType">
+                        Voting Method
+                    </label>
 
-        <button type="submit">
-            Create Election
-        </button>
+                    <select id="electionType" required>
+                        <option value="both">
+                            Individual and Party Voting
+                        </option>
 
-        <p id="electionMessage"></p>
+                        <option value="individual">
+                            Individual Voting Only
+                        </option>
 
-    </form>
+                        <option value="party">
+                            Party Voting Only
+                        </option>
+                    </select>
+                </div>
 
-</section>
+                <div class="form-group">
+                    <label for="electionDescription">
+                        Election Description
+                    </label>
 
+                    <textarea
+                        id="electionDescription"
+                        placeholder="Enter election description"
+                        rows="4"
+                    ></textarea>
+                </div>
 
+                <div class="form-group">
+                    <label for="electionStart">
+                        Election Opening Date and Time
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="electionStart"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="electionEnd">
+                        Election Closing Date and Time
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="electionEnd"
+                        required
+                    >
+                </div>
+
+                <div class="form-button-area">
+                    <button
+                        type="submit"
+                        class="create-button"
+                    >
+                        Create Election
+                    </button>
+
+                    <p id="electionMessage"></p>
+                </div>
+
+            </form>
+
+        </section>
+
+        <!-- ELECTION MANAGEMENT -->
         <section class="section" id="elections">
 
             <h2>Election Management</h2>
@@ -377,37 +535,55 @@
 
                 <div class="action-card">
                     <h3>Create Election</h3>
-                    <p>Create and configure an election for a specific AYLI cohort.</p>
+                    <p>
+                        Create and configure an election
+                        for a specific AYLI cohort.
+                    </p>
                     <span class="status">Coming next</span>
                 </div>
 
                 <div class="action-card" id="positions">
                     <h3>Electoral Positions</h3>
-                    <p>Configure the leadership positions students will contest.</p>
+                    <p>
+                        Configure the leadership positions
+                        students will contest.
+                    </p>
                     <span class="status">Coming next</span>
                 </div>
 
                 <div class="action-card" id="parties">
                     <h3>Political Parties</h3>
-                    <p>Register parties, abbreviations, logos and manifestos.</p>
+                    <p>
+                        Register parties, abbreviations,
+                        logos and manifestos.
+                    </p>
                     <span class="status">Coming next</span>
                 </div>
 
                 <div class="action-card" id="candidates">
                     <h3>Candidate Management</h3>
-                    <p>Register candidates, upload photos and approve applications.</p>
+                    <p>
+                        Register candidates, upload photos
+                        and approve applications.
+                    </p>
                     <span class="status">Coming next</span>
                 </div>
 
                 <div class="action-card">
                     <h3>Voter Management</h3>
-                    <p>Manage eligible students according to their cohort.</p>
+                    <p>
+                        Manage eligible students according
+                        to their cohort.
+                    </p>
                     <span class="status">Coming next</span>
                 </div>
 
                 <div class="action-card" id="results">
                     <h3>Election Results</h3>
-                    <p>Monitor voting and publish approved election results.</p>
+                    <p>
+                        Monitor voting and publish
+                        approved election results.
+                    </p>
                     <span class="status">Coming next</span>
                 </div>
 
@@ -415,7 +591,7 @@
 
         </section>
 
-
+        <!-- RECENT ACTIVITIES -->
         <section class="section">
 
             <h2>Recent Election Activities</h2>
@@ -427,6 +603,35 @@
         </section>
 
     </main>
+
+    <!-- TEMPORARY FORM MESSAGE: NOT CONNECTED TO DATABASE -->
+    <script>
+        const electionForm = document.getElementById("createElectionForm");
+        const electionMessage = document.getElementById("electionMessage");
+
+        electionForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const start = new Date(
+                document.getElementById("electionStart").value
+            );
+
+            const end = new Date(
+                document.getElementById("electionEnd").value
+            );
+
+            if (end <= start) {
+                electionMessage.style.color = "#c0392b";
+                electionMessage.textContent =
+                    "The closing date and time must be later than the opening date and time.";
+                return;
+            }
+
+            electionMessage.style.color = "#8a6500";
+            electionMessage.textContent =
+                "The form is ready. Database connection is the next step. No election has been saved.";
+        });
+    </script>
 
 </body>
 </html>
