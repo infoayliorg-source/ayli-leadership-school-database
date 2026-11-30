@@ -135,15 +135,75 @@
         <p id="electionDescription">—</p>
     </div>
 
-    <div class="card">
-        <h3>Election Management Tools</h3>
+    
+<div class="card">
+    <h3>Position Management</h3>
+    <p style="color:#687786;">
+        Create and manage the positions students will contest in this election.
+    </p>
 
-        <div class="notice">
-            Position management, candidate registration, political party
-            management, voter administration, and election results will
-            be added in the next development stages.
+    <form id="positionForm">
+        <div style="margin-bottom:15px;">
+            <label for="positionName">Position Name</label>
+            <input
+                type="text"
+                id="positionName"
+                placeholder="e.g. President"
+                required
+                style="width:100%;padding:12px;margin-top:7px;box-sizing:border-box;border:1px solid #ccd4dd;border-radius:5px;"
+            >
         </div>
+
+        <div style="margin-bottom:15px;">
+            <label for="positionDescription">Position Description</label>
+            <textarea
+                id="positionDescription"
+                placeholder="Describe the responsibilities of this position"
+                rows="3"
+                style="width:100%;padding:12px;margin-top:7px;box-sizing:border-box;border:1px solid #ccd4dd;border-radius:5px;"
+            ></textarea>
+        </div>
+
+        <div style="margin-bottom:15px;">
+            <label for="positionWinners">Number of Winners</label>
+            <input
+                type="number"
+                id="positionWinners"
+                min="1"
+                value="1"
+                required
+                style="width:100%;padding:12px;margin-top:7px;box-sizing:border-box;border:1px solid #ccd4dd;border-radius:5px;"
+            >
+        </div>
+
+        <button type="submit"
+            style="background:#d5a62e;color:#102b46;border:none;padding:12px 20px;border-radius:5px;font-weight:bold;cursor:pointer;">
+            Add Position
+        </button>
+
+        <p id="positionMessage"></p>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Saved Election Positions</h3>
+    <p id="positionsLoadingMessage">Loading positions...</p>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:#f3f5f8;text-align:left;">
+                    <th style="padding:12px;">Position</th>
+                    <th style="padding:12px;">Description</th>
+                    <th style="padding:12px;">Winners</th>
+                    <th style="padding:12px;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="positionsTableBody"></tbody>
+        </table>
     </div>
+</div>
+
 
 </main>
 
