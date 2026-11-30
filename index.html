@@ -836,63 +836,118 @@
      AYLI ELECTION MANAGEMENT WORKSPACE
 ================================================== -->
 
+
 <section id="electionWorkspace" class="content" style="display: none;">
 
     <div class="welcome">
-
         <h2>🗳️ AYLI Election Management</h2>
+        <p>Create and manage elections for AYLI cohorts from this dashboard.</p>
 
-        <p>
-            Manage Cohort elections, positions, candidates,
-            political parties, voters and election results
-            from one central workspace.
-        </p>
-
-        <button
-            type="button"
-            onclick="showMainDashboard()"
-            class="logout-button"
-        >
+        <button type="button" onclick="showMainDashboard()" class="logout-button">
             ← Back to Main Dashboard
         </button>
-
     </div>
 
-    <div class="dashboard-grid">
+    <!-- CREATE ELECTION -->
+    <div class="card" style="margin-bottom: 25px;">
 
-        <div class="dashboard-card">
-            <h3>Elections</h3>
-            <p>Create and manage AYLI cohort elections.</p>
-        </div>
+        <h3>Create New Election</h3>
 
-        <div class="dashboard-card">
-            <h3>Positions</h3>
-            <p>Manage the positions being contested.</p>
-        </div>
+        <p class="card-description">
+            Enter the election details below.
+        </p>
 
-        <div class="dashboard-card">
-            <h3>Candidates</h3>
-            <p>Review, approve and manage candidates.</p>
-        </div>
+        <form id="dashboardElectionForm">
 
-        <div class="dashboard-card">
-            <h3>Political Parties</h3>
-            <p>Register and manage political parties.</p>
-        </div>
+            <div style="margin-bottom: 15px;">
+                <label>Election Title</label>
+                <input type="text" id="dashboardElectionTitle"
+                    placeholder="Example: AYLI Cohort 13 Student Government Election"
+                    required style="width:100%; padding:12px; margin-top:6px;">
+            </div>
 
-        <div class="dashboard-card">
-            <h3>Voters</h3>
-            <p>Manage eligible voters for each election.</p>
-        </div>
+            <div style="margin-bottom: 15px;">
+                <label>Cohort</label>
+                <select id="dashboardElectionCohort"
+                    required style="width:100%; padding:12px; margin-top:6px;">
+                    <option value="Cohort 13">Cohort 13</option>
+                </select>
+            </div>
 
-        <div class="dashboard-card">
-            <h3>Results</h3>
-            <p>View and manage election results.</p>
+            <div style="margin-bottom: 15px;">
+                <label>Election Description</label>
+                <textarea id="dashboardElectionDescription"
+                    placeholder="Describe the purpose of this election."
+                    style="width:100%; padding:12px; margin-top:6px;"></textarea>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label>Voting Method</label>
+                <select id="dashboardElectionType"
+                    required style="width:100%; padding:12px; margin-top:6px;">
+                    <option value="both">Individual and Party Voting</option>
+                    <option value="individual">Individual Candidates Only</option>
+                    <option value="party">Political Parties Only</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label>Election Opening Date and Time</label>
+                <input type="datetime-local" id="dashboardElectionStart"
+                    required style="width:100%; padding:12px; margin-top:6px;">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label>Election Closing Date and Time</label>
+                <input type="datetime-local" id="dashboardElectionEnd"
+                    required style="width:100%; padding:12px; margin-top:6px;">
+            </div>
+
+            <p id="dashboardElectionMessage" style="margin-bottom:15px;"></p>
+
+            <button type="submit" class="action">
+                Create Election
+            </button>
+
+        </form>
+    </div>
+
+    <!-- SAVED ELECTIONS -->
+    <div class="card">
+
+        <h3>Saved Elections</h3>
+
+        <p class="card-description">
+            Elections saved in the AYLI database.
+        </p>
+
+        <button type="button" class="action"
+            onclick="loadDashboardElections()"
+            style="margin-bottom:15px;">
+            🔄 Refresh Elections
+        </button>
+
+        <p id="dashboardElectionsLoading">Loading elections...</p>
+
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th style="padding:12px; text-align:left;">Title</th>
+                        <th style="padding:12px; text-align:left;">Cohort</th>
+                        <th style="padding:12px; text-align:left;">Voting Method</th>
+                        <th style="padding:12px; text-align:left;">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="dashboardElectionsTableBody"></tbody>
+            </table>
         </div>
 
     </div>
 
 </section>
+
 
         <!-- ==================================================
              FOOTER
@@ -957,7 +1012,7 @@ function showElectionWorkspace() {
     document.getElementById("electionWorkspace").style.display = "block";
 
     document.querySelector(".page-title h1").textContent = "Election Management";
-
+loadDashboardElections();
 }
 
 function showMainDashboard() {
@@ -969,6 +1024,125 @@ function showMainDashboard() {
     document.querySelector(".page-title h1").textContent = "Dashboard";
 
 }
+
+    
+// ======================================================
+// AYLI ELECTION DATABASE FUNCTIONS
+// ======================================================
+
+async function loadDashboardElections() {
+
+    const loading = document.getElementById("dashboardElectionsLoading");
+    const tableBody = document.getElementById("dashboardElectionsTableBody");
+
+    if (!loading || !tableBody) return;
+
+    loading.textContent = "Loading elections...";
+    tableBody.innerHTML = "";
+
+    const { data, error } = await supabaseClient
+        .from("elections")
+        .select("id, title, cohort, election_type, status")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Election loading error:", error);
+        loading.textContent = "Unable to load elections. Check administrator permissions.";
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        loading.textContent = "No elections have been created yet.";
+        return;
+    }
+
+    loading.textContent = "";
+
+    data.forEach(function(election) {
+
+        const row = document.createElement("tr");
+
+        const titleCell = document.createElement("td");
+        titleCell.textContent = election.title;
+
+        const cohortCell = document.createElement("td");
+        cohortCell.textContent = election.cohort;
+
+        const typeCell = document.createElement("td");
+        typeCell.textContent = election.election_type;
+
+        const statusCell = document.createElement("td");
+        statusCell.textContent = election.status.toUpperCase();
+
+        [titleCell, cohortCell, typeCell, statusCell].forEach(function(cell) {
+            cell.style.padding = "12px";
+            cell.style.borderBottom = "1px solid #ddd";
+            row.appendChild(cell);
+        });
+
+        tableBody.appendChild(row);
+
+    });
+
+}
+
+
+// ======================================================
+// CREATE NEW ELECTION
+// ======================================================
+
+document.getElementById("dashboardElectionForm")
+    .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const message = document.getElementById("dashboardElectionMessage");
+
+        const title = document.getElementById("dashboardElectionTitle").value.trim();
+        const cohort = document.getElementById("dashboardElectionCohort").value;
+        const description = document.getElementById("dashboardElectionDescription").value.trim();
+        const electionType = document.getElementById("dashboardElectionType").value;
+
+        const startValue = document.getElementById("dashboardElectionStart").value;
+        const endValue = document.getElementById("dashboardElectionEnd").value;
+
+        if (new Date(endValue) <= new Date(startValue)) {
+            message.textContent = "The closing date must be later than the opening date.";
+            message.style.color = "red";
+            return;
+        }
+
+        message.textContent = "Saving election...";
+        message.style.color = "black";
+
+        const { data, error } = await supabaseClient
+            .from("elections")
+            .insert([{
+                title: title,
+                cohort: cohort,
+                description: description,
+                election_type: electionType,
+                start_at: new Date(startValue).toISOString(),
+                end_at: new Date(endValue).toISOString(),
+                status: "draft"
+            }])
+            .select();
+
+        if (error) {
+            console.error("Election creation error:", error);
+            message.textContent = "Could not create election: " + error.message;
+            message.style.color = "red";
+            return;
+        }
+
+        message.textContent = "Election created successfully!";
+        message.style.color = "green";
+
+        document.getElementById("dashboardElectionForm").reset();
+
+        await loadDashboardElections();
+
+    });
 
     // ======================================================
     // AUTHENTICATION
