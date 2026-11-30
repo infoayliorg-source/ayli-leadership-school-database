@@ -219,7 +219,7 @@
      ELECTION MANAGEMENT
 ================================================== -->
 
-<a href="elections.html">
+<a href="#" onclick="showElectionWorkspace(); return false;">
 
     <span class="menu-icon">
         🗳️
@@ -228,7 +228,6 @@
     Election Management
 
 </a>
-
             <!-- ==================================================
                  INQUIRIES
             ================================================== -->
@@ -368,7 +367,7 @@
              CONTENT
         ================================================== -->
 
-        <section class="content">
+        <section class="content" id="mainDashboardContent">
 
 
             <!-- ==================================================
@@ -833,6 +832,67 @@
         </section>
 
 
+        <!-- ==================================================
+     AYLI ELECTION MANAGEMENT WORKSPACE
+================================================== -->
+
+<section id="electionWorkspace" class="content" style="display: none;">
+
+    <div class="welcome">
+
+        <h2>🗳️ AYLI Election Management</h2>
+
+        <p>
+            Manage Cohort elections, positions, candidates,
+            political parties, voters and election results
+            from one central workspace.
+        </p>
+
+        <button
+            type="button"
+            onclick="showMainDashboard()"
+            class="logout-button"
+        >
+            ← Back to Main Dashboard
+        </button>
+
+    </div>
+
+    <div class="dashboard-grid">
+
+        <div class="dashboard-card">
+            <h3>Elections</h3>
+            <p>Create and manage AYLI cohort elections.</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Positions</h3>
+            <p>Manage the positions being contested.</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Candidates</h3>
+            <p>Review, approve and manage candidates.</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Political Parties</h3>
+            <p>Register and manage political parties.</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Voters</h3>
+            <p>Manage eligible voters for each election.</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Results</h3>
+            <p>View and manage election results.</p>
+        </div>
+
+    </div>
+
+</section>
 
         <!-- ==================================================
              FOOTER
@@ -886,7 +946,29 @@
             SUPABASE_KEY
         );
 
+// ======================================================
+// DASHBOARD / ELECTION WORKSPACE NAVIGATION
+// ======================================================
 
+function showElectionWorkspace() {
+
+    document.getElementById("mainDashboardContent").style.display = "none";
+
+    document.getElementById("electionWorkspace").style.display = "block";
+
+    document.querySelector(".page-title h1").textContent = "Election Management";
+
+}
+
+function showMainDashboard() {
+
+    document.getElementById("electionWorkspace").style.display = "none";
+
+    document.getElementById("mainDashboardContent").style.display = "block";
+
+    document.querySelector(".page-title h1").textContent = "Dashboard";
+
+}
 
     // ======================================================
     // AUTHENTICATION
