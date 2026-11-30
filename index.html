@@ -837,113 +837,115 @@
 ================================================== -->
 
 
+
 <section id="electionWorkspace" class="content" style="display: none;">
 
     <div class="welcome">
         <h2>🗳️ AYLI Election Management</h2>
-        <p>Create and manage elections for AYLI cohorts from this dashboard.</p>
+        <p>Manage AYLI cohort elections from the main administrator dashboard.</p>
 
         <button type="button" onclick="showMainDashboard()" class="logout-button">
             ← Back to Main Dashboard
         </button>
     </div>
 
-    <!-- CREATE ELECTION -->
-    <div class="card" style="margin-bottom: 25px;">
-
+    <div class="card" style="margin-bottom:20px;">
         <h3>Create New Election</h3>
+        <p class="card-description">Enter the details of the election.</p>
 
-        <p class="card-description">
-            Enter the election details below.
-        </p>
+        <form id="createElectionForm">
 
-        <form id="dashboardElectionForm">
+            <label>Election Title</label>
+            <input
+                type="text"
+                id="electionTitle"
+                required
+                placeholder="Example: AYLI Cohort 13 Student Government Election"
+                style="width:100%; padding:12px; margin:8px 0 16px;"
+            >
 
-            <div style="margin-bottom: 15px;">
-                <label>Election Title</label>
-                <input type="text" id="dashboardElectionTitle"
-                    placeholder="Example: AYLI Cohort 13 Student Government Election"
-                    required style="width:100%; padding:12px; margin-top:6px;">
-            </div>
+            <label>Select Cohort</label>
+            <select
+                id="electionCohort"
+                required
+                style="width:100%; padding:12px; margin:8px 0 16px;"
+            >
+                <option value="">Select Cohort</option>
+                <option value="Cohort 12">Cohort 12</option>
+                <option value="Cohort 13">Cohort 13</option>
+            </select>
 
-            <div style="margin-bottom: 15px;">
-                <label>Cohort</label>
-                <select id="dashboardElectionCohort"
-                    required style="width:100%; padding:12px; margin-top:6px;">
-                    <option value="Cohort 13">Cohort 13</option>
-                </select>
-            </div>
+            <label>Voting Method</label>
+            <select
+                id="electionType"
+                required
+                style="width:100%; padding:12px; margin:8px 0 16px;"
+            >
+                <option value="both">Individual and Party Voting</option>
+                <option value="individual">Individual Voting Only</option>
+                <option value="party">Party Voting Only</option>
+            </select>
 
-            <div style="margin-bottom: 15px;">
-                <label>Election Description</label>
-                <textarea id="dashboardElectionDescription"
-                    placeholder="Describe the purpose of this election."
-                    style="width:100%; padding:12px; margin-top:6px;"></textarea>
-            </div>
+            <label>Election Description</label>
+            <textarea
+                id="electionDescription"
+                style="width:100%; padding:12px; margin:8px 0 16px;"
+                placeholder="Describe the purpose of this election."
+            ></textarea>
 
-            <div style="margin-bottom: 15px;">
-                <label>Voting Method</label>
-                <select id="dashboardElectionType"
-                    required style="width:100%; padding:12px; margin-top:6px;">
-                    <option value="both">Individual and Party Voting</option>
-                    <option value="individual">Individual Candidates Only</option>
-                    <option value="party">Political Parties Only</option>
-                </select>
-            </div>
+            <label>Election Opening Date and Time</label>
+            <input
+                type="datetime-local"
+                id="electionStart"
+                required
+                style="width:100%; padding:12px; margin:8px 0 16px;"
+            >
 
-            <div style="margin-bottom: 15px;">
-                <label>Election Opening Date and Time</label>
-                <input type="datetime-local" id="dashboardElectionStart"
-                    required style="width:100%; padding:12px; margin-top:6px;">
-            </div>
-
-            <div style="margin-bottom: 15px;">
-                <label>Election Closing Date and Time</label>
-                <input type="datetime-local" id="dashboardElectionEnd"
-                    required style="width:100%; padding:12px; margin-top:6px;">
-            </div>
-
-            <p id="dashboardElectionMessage" style="margin-bottom:15px;"></p>
+            <label>Election Closing Date and Time</label>
+            <input
+                type="datetime-local"
+                id="electionEnd"
+                required
+                style="width:100%; padding:12px; margin:8px 0 16px;"
+            >
 
             <button type="submit" class="action">
                 Create Election
             </button>
 
+            <p id="electionMessage" style="margin-top:12px;"></p>
         </form>
     </div>
 
-    <!-- SAVED ELECTIONS -->
     <div class="card">
-
         <h3>Saved Elections</h3>
-
         <p class="card-description">
             Elections saved in the AYLI database.
         </p>
 
-        <button type="button" class="action"
-            onclick="loadDashboardElections()"
-            style="margin-bottom:15px;">
-            🔄 Refresh Elections
+        <button type="button" class="action" onclick="loadDashboardElections()">
+            Refresh Elections
         </button>
 
-        <p id="dashboardElectionsLoading">Loading elections...</p>
-
-        <div style="overflow-x:auto;">
+        <div style="overflow-x:auto; margin-top:15px;">
             <table style="width:100%; border-collapse:collapse;">
                 <thead>
                     <tr>
-                        <th style="padding:12px; text-align:left;">Title</th>
-                        <th style="padding:12px; text-align:left;">Cohort</th>
-                        <th style="padding:12px; text-align:left;">Voting Method</th>
-                        <th style="padding:12px; text-align:left;">Status</th>
+                        <th>Election Title</th>
+                        <th>Cohort</th>
+                        <th>Voting Method</th>
+                        <th>Opening Date</th>
+                        <th>Closing Date</th>
+                        <th>Status</th>
                     </tr>
                 </thead>
-
-                <tbody id="dashboardElectionsTableBody"></tbody>
+                <tbody id="dashboardElectionsBody">
+                    <tr>
+                        <td colspan="6">Loading elections...</td>
+                    </tr>
+                </tbody>
             </table>
         </div>
-
     </div>
 
 </section>
@@ -1143,6 +1145,171 @@ document.getElementById("dashboardElectionForm")
         await loadDashboardElections();
 
     });
+
+    
+// ======================================================
+// AYLI ELECTION DATABASE CONNECTION
+// ======================================================
+
+async function verifyElectionAdmin() {
+    const {
+        data: { session },
+        error: sessionError
+    } = await supabaseClient.auth.getSession();
+
+    if (sessionError || !session) {
+        return false;
+    }
+
+    const { data: admin, error } = await supabaseClient
+        .from("election_admins")
+        .select("is_active")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+    if (error || !admin || admin.is_active !== true) {
+        return false;
+    }
+
+    return true;
+}
+
+
+// LOAD SAVED ELECTIONS
+
+async function loadDashboardElections() {
+    const tableBody = document.getElementById("dashboardElectionsBody");
+
+    if (!tableBody) return;
+
+    const authorized = await verifyElectionAdmin();
+
+    if (!authorized) {
+        tableBody.innerHTML =
+            '<tr><td colspan="6">You are not authorized to manage elections.</td></tr>';
+        return;
+    }
+
+    const { data: elections, error } = await supabaseClient
+        .from("elections")
+        .select("id, title, cohort, election_type, start_at, end_at, status")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Election loading error:", error);
+        tableBody.innerHTML =
+            '<tr><td colspan="6">Unable to load elections. Please refresh.</td></tr>';
+        return;
+    }
+
+    if (!elections || elections.length === 0) {
+        tableBody.innerHTML =
+            '<tr><td colspan="6">No elections have been created yet.</td></tr>';
+        return;
+    }
+
+    tableBody.innerHTML = elections.map(election => `
+        <tr>
+            <td>${escapeElectionText(election.title)}</td>
+            <td>${escapeElectionText(election.cohort)}</td>
+            <td>${escapeElectionText(election.election_type)}</td>
+            <td>${new Date(election.start_at).toLocaleString()}</td>
+            <td>${new Date(election.end_at).toLocaleString()}</td>
+            <td>${escapeElectionText(election.status)}</td>
+        </tr>
+    `).join("");
+}
+
+
+// SAFELY DISPLAY DATABASE TEXT
+
+function escapeElectionText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+
+// CREATE AND SAVE ELECTION
+
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("createElectionForm");
+
+    if (!form) return;
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const message = document.getElementById("electionMessage");
+        const submitButton = form.querySelector('button[type="submit"]');
+
+        const authorized = await verifyElectionAdmin();
+
+        if (!authorized) {
+            message.textContent = "Administrator authorization failed.";
+            message.style.color = "red";
+            return;
+        }
+
+        const startValue = document.getElementById("electionStart").value;
+        const endValue = document.getElementById("electionEnd").value;
+
+        const startDate = new Date(startValue);
+        const endDate = new Date(endValue);
+
+        if (!startValue || !endValue || endDate <= startDate) {
+            message.textContent =
+                "The closing date must be later than the opening date.";
+            message.style.color = "red";
+            return;
+        }
+
+        const electionData = {
+            title: document.getElementById("electionTitle").value.trim(),
+            cohort: document.getElementById("electionCohort").value,
+            election_type: document.getElementById("electionType").value,
+            description: document.getElementById("electionDescription").value.trim(),
+            start_at: startDate.toISOString(),
+            end_at: endDate.toISOString(),
+            status: "draft"
+        };
+
+        if (!electionData.title || !electionData.cohort) {
+            message.textContent = "Please complete the required fields.";
+            message.style.color = "red";
+            return;
+        }
+
+        submitButton.disabled = true;
+        message.textContent = "Saving election...";
+        message.style.color = "#8a6500";
+
+        const { error } = await supabaseClient
+            .from("elections")
+            .insert([electionData]);
+
+        submitButton.disabled = false;
+
+        if (error) {
+            console.error("Election save error:", error);
+            message.textContent = "Could not save election: " + error.message;
+            message.style.color = "red";
+            return;
+        }
+
+        message.textContent = "Election successfully saved to the AYLI database.";
+        message.style.color = "green";
+
+        form.reset();
+
+        await loadDashboardElections();
+    });
+});
+
 
     // ======================================================
     // AUTHENTICATION
