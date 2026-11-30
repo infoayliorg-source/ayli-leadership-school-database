@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Election | AYLI</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5f8;
+            color: #243447;
+        }
+
+        header {
+            background: #102b46;
+            color: white;
+            padding: 22px 30px;
+            border-bottom: 4px solid #d5a62e;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        main {
+            max-width: 1050px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .detail-label {
+            color: #687786;
+            font-size: 13px;
+            margin-bottom: 7px;
+        }
+
+        .detail-value {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #102b46;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .notice {
+            background: #fff8e5;
+            border-left: 4px solid #d5a62e;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        #pageMessage {
+            color: #687786;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>AYLI Election Management</h2>
+    <p>Election Administration System</p>
+</header>
+
+<main>
+
+    <a href="elections.html" class="back-link">
+        ← Back to Elections Dashboard
+    </a>
+
+    <div class="card">
+        <h2 id="electionTitle">Loading Election...</h2>
+        <p id="pageMessage">Please wait while election information loads.</p>
+    </div>
+
+    <div class="card">
+        <h3>Election Information</h3>
+
+        <div class="detail-grid">
+
+            <div>
+                <div class="detail-label">Cohort</div>
+                <div class="detail-value" id="electionCohort">—</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Voting Method</div>
+                <div class="detail-value" id="electionType">—</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Opening Date</div>
+                <div class="detail-value" id="electionStart">—</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Closing Date</div>
+                <div class="detail-value" id="electionEnd">—</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Election Status</div>
+                <div class="detail-value" id="electionStatus">—</div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Election Description</h3>
+        <p id="electionDescription">—</p>
+    </div>
+
+    <div class="card">
+        <h3>Election Management Tools</h3>
+
+        <div class="notice">
+            Position management, candidate registration, political party
+            management, voter administration, and election results will
+            be added in the next development stages.
+        </div>
+    </div>
+
+</main>
+
+<script>
+    const electionSupabaseClient = supabase.createClient(
+        "https://jutxahzlecbbphgxlouy.supabase.co",
+        "YOUR_EXISTING_SUPABASE_PUBLISHABLE_KEY"
+    );
+
+    async function loadElectionDetails() {
+
+        const { data: { session }, error: sessionError } =
+            await electionSupabaseClient.auth.getSession();
+
+        if (sessionError || !session) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { data: admin, error: adminError } =
+            await electionSupabaseClient
+                .from("election_admins")
+                .select("is_active")
+                .eq("user_id", session.user.id)
+                .maybeSingle();
+
+        if (adminError || !admin || admin.is_active !== true) {
+            document.body.innerHTML =
+                "<h2 style='text-align:center;padding:60px;'>Access Denied</h2>";
+            return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const electionId = params.get("id");
+
+        if (!electionId || !/^\d+$/.test(electionId)) {
+            document.getElementById("pageMessage").textContent =
+                "Invalid election ID. Return to the elections dashboard.";
+            return;
+        }
+
+        const { data: election, error } = await electionSupabaseClient
+            .from("elections")
+            .select("id, title, cohort, description, election_type, start_at, end_at, status")
+            .eq("id", electionId)
+            .maybeSingle();
+
+        if (error || !election) {
+            document.getElementById("pageMessage").textContent =
+                "Unable to load election information: " +
+                (error ? error.message : "Election not found.");
+            return;
+        }
+
+        const votingMethods = {
+            individual: "Individual Voting",
+            party: "Party Voting",
+            both: "Individual and Party Voting"
+        };
+
+        document.getElementById("electionTitle").textContent = election.title;
+        document.getElementById("electionCohort").textContent = election.cohort;
+        document.getElementById("electionType").textContent =
+            votingMethods[election.election_type] || election.election_type;
+        document.getElementById("electionStart").textContent =
+            new Date(election.start_at).toLocaleString();
+        document.getElementById("electionEnd").textContent =
+            new Date(election.end_at).toLocaleString();
+        document.getElementById("electionStatus").textContent =
+            election.status.toUpperCase();
+        document.getElementById("electionDescription").textContent =
+            election.description || "No description provided.";
+
+        document.getElementById("pageMessage").textContent =
+            "Election information loaded successfully. Election ID: " +
+            election.id;
+    }
+
+    loadElectionDetails();
+</script>
+
+</body>
+</html>
