@@ -283,6 +283,135 @@
     }
 
     loadElectionDetails();
+    
+// LOAD ELECTION POSITIONS
+async function loadElectionPositions() {
+    const params = new URLSearchParams(window.location.search);
+    const electionId = params.get("id");
+
+    const tableBody = document.getElementById("positionsTableBody");
+    const loadingMessage = document.getElementById("positionsLoadingMessage");
+
+    loadingMessage.textContent = "Loading positions...";
+
+    const { data: positions, error } = await electionSupabaseClient
+        .from("election_positions")
+        .select("id, position_name, description, max_winners")
+        .eq("election_id", electionId)
+        .order("id", { ascending: true });
+
+    if (error) {
+        console.error("Position loading error:", error);
+        loadingMessage.textContent = "Unable to load positions: " + error.message;
+        return;
+    }
+
+    tableBody.innerHTML = "";
+
+    if (!positions || positions.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4" style="padding:15px;text-align:center;">
+                    No positions have been added yet.
+                </td>
+            </tr>
+        `;
+        loadingMessage.textContent = "No positions found.";
+        return;
+    }
+
+    positions.forEach(function(position) {
+        const row = document.createElement("tr");
+
+        const values = [
+            position.position_name,
+            position.description || "—",
+            position.max_winners
+        ];
+
+        values.forEach(function(value) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            cell.style.padding = "12px";
+            cell.style.borderBottom = "1px solid #e2e8ef";
+            row.appendChild(cell);
+        });
+
+        const actionCell = document.createElement("td");
+        actionCell.style.padding = "12px";
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+        deleteButton.style.background = "#b42318";
+        deleteButton.style.color = "white";
+        deleteButton.style.border = "none";
+        deleteButton.style.padding = "8px 12px";
+        deleteButton.style.borderRadius = "5px";
+        deleteButton.style.cursor = "pointer";
+
+        // Deletion will be enabled after database protection is configured.
+        deleteButton.disabled = true;
+        deleteButton.title = "Deletion is not enabled yet.";
+
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
+        tableBody.appendChild(row);
+    });
+
+    loadingMessage.textContent = positions.length + " position(s) found.";
+}
+
+
+// CREATE A NEW ELECTION POSITION
+document.getElementById("positionForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const params = new URLSearchParams(window.location.search);
+    const electionId = params.get("id");
+
+    const message = document.getElementById("positionMessage");
+    const submitButton = this.querySelector('button[type="submit"]');
+
+    const positionName = document.getElementById("positionName").value.trim();
+    const description = document.getElementById("positionDescription").value.trim();
+    const maxWinners = Number(document.getElementById("positionWinners").value);
+
+    if (!positionName || !Number.isInteger(maxWinners) || maxWinners < 1) {
+        message.textContent = "Enter a valid position name and number of winners.";
+        return;
+    }
+
+    submitButton.disabled = true;
+    message.textContent = "Saving position...";
+
+    const { error } = await electionSupabaseClient
+        .from("election_positions")
+        .insert([{
+            election_id: Number(electionId),
+            position_name: positionName,
+            description: description || null,
+            max_winners: maxWinners
+        }]);
+
+    submitButton.disabled = false;
+
+    if (error) {
+        console.error("Position creation error:", error);
+        message.textContent = "Unable to save position: " + error.message;
+        return;
+    }
+
+    message.textContent = "Position saved successfully!";
+    this.reset();
+    document.getElementById("positionWinners").value = 1;
+
+    await loadElectionPositions();
+});
+
+
+// LOAD POSITIONS WHEN THE PAGE OPENS
+loadElectionPositions();
+
 </script>
 
 </body>
