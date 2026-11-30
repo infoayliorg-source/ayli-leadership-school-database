@@ -1,0 +1,500 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AYLI Political Party Management</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #eef2f8;
+            color: #24334d;
+        }
+
+        header {
+            background: #172b50;
+            color: white;
+            padding: 25px;
+            border-bottom: 4px solid #d5a83d;
+        }
+
+        header h2 {
+            margin: 0 0 8px;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 18px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 22px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.06);
+        }
+
+        h3 {
+            margin-top: 0;
+            color: #172b50;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd4e0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            border-radius: 6px;
+            padding: 11px 17px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px 3px 5px 0;
+        }
+
+        .primary {
+            background: #172b50;
+            color: white;
+        }
+
+        .gold {
+            background: #d5a83d;
+            color: #172b50;
+        }
+
+        .approve {
+            background: #198754;
+            color: white;
+        }
+
+        .reject {
+            background: #c0392b;
+            color: white;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #172b50;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .message {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #e1e6ee;
+            text-align: left;
+        }
+
+        th {
+            background: #172b50;
+            color: white;
+        }
+
+        .party-logo {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+            border-radius: 5px;
+        }
+
+        .status {
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .pending {
+            color: #b7791f;
+        }
+
+        .approved {
+            color: #198754;
+        }
+
+        .rejected {
+            color: #c0392b;
+        }
+
+        @media(max-width:600px) {
+            .card {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>AYLI Political Party Management</h2>
+    <p>Election Administration System</p>
+</header>
+
+<main>
+
+    <a class="back" id="backLink" href="elections.html">
+        ← Back to Elections Dashboard
+    </a>
+
+    <section class="card">
+        <h2 id="electionTitle">Loading election...</h2>
+        <p id="electionInfo">Please wait while election information loads.</p>
+    </section>
+
+    <section class="card">
+        <h3>Register Political Party</h3>
+
+        <form id="partyForm">
+
+            <label for="partyName">Political Party Name</label>
+            <input
+                type="text"
+                id="partyName"
+                placeholder="Enter full party name"
+                required
+            >
+
+            <label for="partyAbbreviation">Party Abbreviation</label>
+            <input
+                type="text"
+                id="partyAbbreviation"
+                placeholder="Example: AYUA"
+                maxlength="15"
+                required
+            >
+
+            <label for="partyLogo">Party Logo Image URL</label>
+            <input
+                type="url"
+                id="partyLogo"
+                placeholder="https://example.com/logo.png"
+            >
+
+            <label for="partyManifesto">Party Manifesto</label>
+            <textarea
+                id="partyManifesto"
+                placeholder="Enter the party manifesto and objectives..."
+            ></textarea>
+
+            <button type="submit" class="gold">
+                Register Political Party
+            </button>
+
+            <p id="partyMessage" class="message"></p>
+
+        </form>
+    </section>
+
+    <section class="card">
+        <h3>Registered Political Parties</h3>
+
+        <button type="button" class="primary" onclick="loadParties()">
+            Refresh Parties
+        </button>
+
+        <p id="partyCount">Loading parties...</p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Logo</th>
+                        <th>Party Name</th>
+                        <th>Abbreviation</th>
+                        <th>Approval Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="partyTableBody">
+                    <tr>
+                        <td colspan="5">Loading parties...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+const SUPABASE_URL =
+    "https://jutxahzlecbbphgxlouy.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const params = new URLSearchParams(window.location.search);
+const electionId = params.get("id");
+
+let currentUser = null;
+
+document.getElementById("backLink").href =
+    electionId
+        ? `election-management.html?id=${encodeURIComponent(electionId)}`
+        : "elections.html";
+
+
+async function initializePartyPage() {
+
+    if (!electionId) {
+        document.getElementById("electionInfo").textContent =
+            "Election ID is missing. Open this page from a saved election.";
+        document.getElementById("partyForm").style.display = "none";
+        return;
+    }
+
+    const { data: sessionData, error: sessionError } =
+        await db.auth.getSession();
+
+    if (sessionError || !sessionData.session) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    currentUser = sessionData.session.user;
+
+    const { data: admin, error: adminError } = await db
+        .from("election_admins")
+        .select("user_id")
+        .eq("user_id", currentUser.id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+    if (adminError || !admin) {
+        document.getElementById("electionInfo").textContent =
+            "Access denied. You are not an authorized election administrator.";
+        document.getElementById("partyForm").style.display = "none";
+        return;
+    }
+
+    const { data: election, error } = await db
+        .from("elections")
+        .select("*")
+        .eq("id", electionId)
+        .single();
+
+    if (error || !election) {
+        document.getElementById("electionInfo").textContent =
+            "Unable to load election information.";
+        document.getElementById("partyForm").style.display = "none";
+        return;
+    }
+
+    document.getElementById("electionTitle").textContent =
+        election.title;
+
+    document.getElementById("electionInfo").textContent =
+        `Cohort: ${election.cohort} | Voting Method: ${election.election_type} | Status: ${election.status}`;
+
+    await loadParties();
+}
+
+
+async function loadParties() {
+
+    const tbody = document.getElementById("partyTableBody");
+
+    tbody.innerHTML =
+        '<tr><td colspan="5">Loading parties...</td></tr>';
+
+    const { data, error } = await db
+        .from("election_parties")
+        .select("*")
+        .eq("election_id", electionId)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Party loading error:", error);
+
+        tbody.innerHTML =
+            '<tr><td colspan="5">Unable to load parties. Check database permissions.</td></tr>';
+
+        document.getElementById("partyCount").textContent =
+            "Party records could not be retrieved.";
+
+        return;
+    }
+
+    document.getElementById("partyCount").textContent =
+        `${data.length} political party/parties registered`;
+
+    if (data.length === 0) {
+        tbody.innerHTML =
+            '<tr><td colspan="5">No political parties registered yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = data.map(party => {
+
+        const logo = party.party_logo_url
+            ? `<img class="party-logo" src="${escapeHtml(party.party_logo_url)}" alt="Party logo">`
+            : "No logo";
+
+        return `
+            <tr>
+                <td>${logo}</td>
+                <td>${escapeHtml(party.party_name)}</td>
+                <td>${escapeHtml(party.party_abbreviation)}</td>
+                <td class="status ${party.approval_status}">
+                    ${escapeHtml(party.approval_status)}
+                </td>
+                <td>
+                    <button class="approve"
+                        onclick="updatePartyStatus(${party.id}, 'approved')">
+                        Approve
+                    </button>
+
+                    <button class="reject"
+                        onclick="updatePartyStatus(${party.id}, 'rejected')">
+                        Reject
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+
+document.getElementById("partyForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const message = document.getElementById("partyMessage");
+
+        const partyName =
+            document.getElementById("partyName").value.trim();
+
+        const abbreviation =
+            document.getElementById("partyAbbreviation").value
+                .trim().toUpperCase();
+
+        const logo =
+            document.getElementById("partyLogo").value.trim();
+
+        const manifesto =
+            document.getElementById("partyManifesto").value.trim();
+
+        message.style.color = "#172b50";
+        message.textContent = "Registering political party...";
+
+        const { error } = await db
+            .from("election_parties")
+            .insert([{
+                election_id: Number(electionId),
+                party_name: partyName,
+                party_abbreviation: abbreviation,
+                party_logo_url: logo || null,
+                manifesto: manifesto || null,
+                approval_status: "pending"
+            }]);
+
+        if (error) {
+            console.error("Party registration error:", error);
+
+            message.style.color = "red";
+            message.textContent =
+                "Unable to register party: " + error.message;
+
+            return;
+        }
+
+        message.style.color = "green";
+        message.textContent =
+            "Political party registered successfully and is awaiting approval.";
+
+        document.getElementById("partyForm").reset();
+
+        await loadParties();
+    }
+);
+
+
+async function updatePartyStatus(partyId, status) {
+
+    const confirmation = confirm(
+        `Are you sure you want to ${status} this political party?`
+    );
+
+    if (!confirmation) return;
+
+    const { error } = await db
+        .from("election_parties")
+        .update({ approval_status: status })
+        .eq("id", partyId)
+        .eq("election_id", electionId);
+
+    if (error) {
+        alert("Unable to update party status: " + error.message);
+        console.error(error);
+        return;
+    }
+
+    alert(`Party ${status} successfully.`);
+    await loadParties();
+}
+
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+initializePartyPage();
+</script>
+
+</body>
+</html>
