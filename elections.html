@@ -608,6 +608,7 @@
 <!-- SUPABASE CONNECTION -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+
 <script>
     const electionSupabaseClient = supabase.createClient(
         "https://jutxahzlecbbphgxlouy.supabase.co",
@@ -654,27 +655,94 @@
         const electionMessage =
             document.getElementById("electionMessage");
 
-        electionForm.addEventListener("submit", function(event) {
+        electionForm.addEventListener("submit", async function(event) {
             event.preventDefault();
 
-            const start = new Date(
-                document.getElementById("electionStart").value
-            );
+            const submitButton =
+                electionForm.querySelector('button[type="submit"]');
 
-            const end = new Date(
-                document.getElementById("electionEnd").value
-            );
+            const title =
+                document.getElementById("electionTitle").value.trim();
 
-            if (end <= start) {
+            const cohort =
+                document.getElementById("electionCohort").value;
+
+            const electionType =
+                document.getElementById("electionType").value;
+
+            const description =
+                document.getElementById("electionDescription").value.trim();
+
+            const startValue =
+                document.getElementById("electionStart").value;
+
+            const endValue =
+                document.getElementById("electionEnd").value;
+
+            const start = new Date(startValue);
+            const end = new Date(endValue);
+
+            if (!title || !cohort || !startValue || !endValue) {
+                electionMessage.style.color = "#c0392b";
+                electionMessage.textContent =
+                    "Please complete all required fields.";
+                return;
+            }
+
+            if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
                 electionMessage.style.color = "#c0392b";
                 electionMessage.textContent =
                     "The closing date and time must be later than the opening date and time.";
                 return;
             }
 
+            const electionData = {
+                title: title,
+                cohort: cohort,
+                description: description || null,
+                election_type: electionType,
+                start_at: start.toISOString(),
+                end_at: end.toISOString(),
+                status: "draft"
+            };
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Saving Election...";
+
             electionMessage.style.color = "#8a6500";
             electionMessage.textContent =
-                "Administrator verified. Database saving will be connected in the next step.";
+                "Please wait. Saving election information...";
+
+            try {
+                const { data, error } = await electionSupabaseClient
+                    .from("elections")
+                    .insert([electionData])
+                    .select()
+                    .single();
+
+                if (error) {
+                    throw error;
+                }
+
+                electionMessage.style.color = "#16803c";
+                electionMessage.textContent =
+                    "Election successfully created! Election ID: " +
+                    data.id +
+                    ". Status: Draft.";
+
+                electionForm.reset();
+
+            } catch (error) {
+                console.error("Election creation error:", error);
+
+                electionMessage.style.color = "#c0392b";
+                electionMessage.textContent =
+                    "Unable to save election: " + error.message;
+
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Create Election";
+            }
         });
     }
 
