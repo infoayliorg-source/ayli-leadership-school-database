@@ -1,0 +1,590 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AYLI | Candidate Management</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f1f3f7;
+    color: #202b3c;
+}
+
+header {
+    background: #101d35;
+    color: white;
+    padding: 22px 5%;
+    border-bottom: 4px solid #d6a62e;
+}
+
+header h1 {
+    font-size: 23px;
+    margin-bottom: 6px;
+}
+
+header p {
+    color: #d6dce7;
+    font-size: 13px;
+}
+
+.container {
+    max-width: 1250px;
+    margin: 30px auto;
+    padding: 0 18px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+button {
+    border: none;
+    padding: 11px 17px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.back-btn {
+    background: #101d35;
+    color: white;
+}
+
+.refresh-btn {
+    background: #d6a62e;
+    color: #101d35;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    margin-bottom: 22px;
+}
+
+.card h2 {
+    font-size: 19px;
+    margin-bottom: 10px;
+}
+
+#electionInfo {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.stat {
+    background: white;
+    padding: 20px;
+    border-radius: 9px;
+    border-left: 4px solid #d6a62e;
+}
+
+.stat h3 {
+    font-size: 25px;
+    margin-bottom: 5px;
+}
+
+.stat p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+}
+
+th, td {
+    padding: 13px 11px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+th {
+    background: #101d35;
+    color: white;
+}
+
+.candidate-photo {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #e5e7eb;
+}
+
+.status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.pending {
+    background: #fff1c7;
+    color: #916000;
+}
+
+.approved {
+    background: #d9f5e4;
+    color: #167443;
+}
+
+.rejected {
+    background: #ffe0e0;
+    color: #a32323;
+}
+
+.action-btn {
+    margin: 3px 2px;
+    padding: 8px 10px;
+    font-size: 11px;
+}
+
+.approve-btn {
+    background: #198754;
+    color: white;
+}
+
+.reject-btn {
+    background: #c0392b;
+    color: white;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.message {
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 6px;
+    display: none;
+    font-size: 13px;
+}
+
+.message.error {
+    background: #ffe0e0;
+    color: #a32323;
+}
+
+.message.success {
+    background: #d9f5e4;
+    color: #167443;
+}
+
+.statement {
+    max-width: 240px;
+    white-space: normal;
+    line-height: 1.5;
+}
+
+@media(max-width: 600px) {
+    header h1 {
+        font-size: 19px;
+    }
+
+    .container {
+        margin-top: 18px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>AYLI Election Administration</h1>
+    <p>Candidate Application and Approval Management</p>
+</header>
+
+<div class="container">
+
+    <div class="topbar">
+        <button class="back-btn" onclick="goBack()">
+            ← Back to Election Management
+        </button>
+
+        <button class="refresh-btn" onclick="loadCandidates()">
+            Refresh Candidates
+        </button>
+    </div>
+
+    <div class="card">
+        <h2 id="electionTitle">Loading Election...</h2>
+        <p id="electionInfo">Please wait while election information loads.</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <h3 id="totalCandidates">0</h3>
+            <p>Total Candidates</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="pendingCandidates">0</h3>
+            <p>Pending Applications</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="approvedCandidates">0</h3>
+            <p>Approved Candidates</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="rejectedCandidates">0</h3>
+            <p>Rejected Applications</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Candidate Applications</h2>
+        <p id="candidateMessage" class="message"></p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Photo</th>
+                        <th>Candidate</th>
+                        <th>AYLI ID</th>
+                        <th>Position</th>
+                        <th>Statement</th>
+                        <th>Source</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="candidateTableBody">
+                    <tr>
+                        <td colspan="8">Loading candidate applications...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
+
+/*
+  Copy the same complete sb_publishable_ key
+  already used in your election-management.html.
+  Never use the sb_secret_ key here.
+*/
+const SUPABASE_KEY = "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
+
+const electionClient = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const params = new URLSearchParams(window.location.search);
+const electionId = params.get("id");
+
+let currentAdminId = null;
+
+function goBack() {
+    window.location.href =
+        "election-management.html?id=" + encodeURIComponent(electionId);
+}
+
+function showMessage(message, type) {
+    const box = document.getElementById("candidateMessage");
+    box.textContent = message;
+    box.className = "message " + type;
+    box.style.display = "block";
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+async function checkAdministrator() {
+    const { data: sessionData, error: sessionError } =
+        await electionClient.auth.getSession();
+
+    if (sessionError || !sessionData.session) {
+        window.location.href = "login.html";
+        return false;
+    }
+
+    currentAdminId = sessionData.session.user.id;
+
+    const { data: admin, error } = await electionClient
+        .from("election_admins")
+        .select("user_id, is_active")
+        .eq("user_id", currentAdminId)
+        .eq("is_active", true)
+        .maybeSingle();
+
+    if (error || !admin) {
+        document.body.innerHTML =
+            "<h2 style='padding:40px;color:#a32323'>Access denied. Authorized election administrators only.</h2>";
+        return false;
+    }
+
+    return true;
+}
+
+async function loadElection() {
+    const { data, error } = await electionClient
+        .from("elections")
+        .select("id, title, cohort, status, election_type")
+        .eq("id", electionId)
+        .single();
+
+    if (error || !data) {
+        showMessage("Unable to load election information.", "error");
+        return false;
+    }
+
+    document.getElementById("electionTitle").textContent = data.title;
+
+    document.getElementById("electionInfo").textContent =
+        data.cohort + " | " +
+        data.election_type + " voting | Status: " + data.status;
+
+    return true;
+}
+
+async function loadCandidates() {
+    if (!electionId) {
+        showMessage("Election ID is missing from the page URL.", "error");
+        return;
+    }
+
+    const tbody = document.getElementById("candidateTableBody");
+
+    tbody.innerHTML =
+        "<tr><td colspan='8'>Loading candidates...</td></tr>";
+
+    const { data: candidates, error } = await electionClient
+        .from("election_candidates")
+        .select("*")
+        .eq("election_id", electionId)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error(error);
+        showMessage("Could not load candidate applications: " + error.message, "error");
+        tbody.innerHTML =
+            "<tr><td colspan='8'>Unable to load candidate applications.</td></tr>";
+        return;
+    }
+
+    const studentIds = [...new Set(candidates.map(c => c.student_id))];
+    const positionIds = [...new Set(candidates.map(c => c.position_id))];
+
+    let students = [];
+    let positions = [];
+
+    if (studentIds.length) {
+        const result = await electionClient
+            .from("students")
+            .select("id, ayli_id, first_name, middle_name, last_name, photo_url")
+            .in("id", studentIds);
+
+        if (result.error) {
+            showMessage("Unable to retrieve candidate student details: " + result.error.message, "error");
+            return;
+        }
+
+        students = result.data || [];
+    }
+
+    if (positionIds.length) {
+        const result = await electionClient
+            .from("election_positions")
+            .select("id, position_name")
+            .in("id", positionIds);
+
+        if (result.error) {
+            showMessage("Unable to retrieve election positions: " + result.error.message, "error");
+            return;
+        }
+
+        positions = result.data || [];
+    }
+
+    const studentMap = new Map(students.map(s => [String(s.id), s]));
+    const positionMap = new Map(positions.map(p => [String(p.id), p]));
+
+    const total = candidates.length;
+    const pending = candidates.filter(c => c.approval_status === "pending").length;
+    const approved = candidates.filter(c => c.approval_status === "approved").length;
+    const rejected = candidates.filter(c => c.approval_status === "rejected").length;
+
+    document.getElementById("totalCandidates").textContent = total;
+    document.getElementById("pendingCandidates").textContent = pending;
+    document.getElementById("approvedCandidates").textContent = approved;
+    document.getElementById("rejectedCandidates").textContent = rejected;
+
+    if (!total) {
+        tbody.innerHTML =
+            "<tr><td colspan='8'>No candidate applications have been submitted yet.</td></tr>";
+        return;
+    }
+
+    tbody.innerHTML = candidates.map(candidate => {
+        const student = studentMap.get(String(candidate.student_id));
+        const position = positionMap.get(String(candidate.position_id));
+
+        const fullName = student
+            ? [student.first_name, student.middle_name, student.last_name]
+                .filter(Boolean).join(" ")
+            : "Student record unavailable";
+
+        const photo = candidate.candidate_photo_url || (student && student.photo_url) || "";
+
+        const photoHTML = photo
+            ? `<img class="candidate-photo" src="${escapeHTML(photo)}" alt="Candidate photo" onerror="this.style.display='none'">`
+            : "<span>No photo</span>";
+
+        const status = candidate.approval_status || "pending";
+        const statusClass = ["pending", "approved", "rejected"].includes(status)
+            ? status : "pending";
+
+        const actionButtons = status === "pending"
+            ? `<button class="action-btn approve-btn" onclick="reviewCandidate(${candidate.id}, 'approved')">Approve</button>
+               <button class="action-btn reject-btn" onclick="reviewCandidate(${candidate.id}, 'rejected')">Reject</button>`
+            : `<button class="action-btn back-btn" onclick="reviewCandidate(${candidate.id}, 'pending')">Return to Pending</button>`;
+
+        return `
+            <tr>
+                <td>${photoHTML}</td>
+                <td>${escapeHTML(fullName)}</td>
+                <td>${escapeHTML(student?.ayli_id || "N/A")}</td>
+                <td>${escapeHTML(position?.position_name || "Unavailable")}</td>
+                <td class="statement">${escapeHTML(candidate.candidate_statement || "No statement provided")}</td>
+                <td>${escapeHTML(candidate.registration_source || "self_application")}</td>
+                <td><span class="status ${statusClass}">${escapeHTML(status)}</span></td>
+                <td>${actionButtons}</td>
+            </tr>
+        `;
+    }).join("");
+}
+
+async function reviewCandidate(candidateId, newStatus) {
+    let notes = "";
+
+    if (newStatus === "rejected") {
+        notes = prompt("Enter the reason for rejecting this candidate:");
+
+        if (notes === null) return;
+
+        if (!notes.trim()) {
+            alert("A rejection reason is required.");
+            return;
+        }
+    } else if (newStatus === "approved") {
+        notes = prompt("Enter optional review notes:") || "";
+    } else {
+        notes = prompt("Why are you returning this application to pending?");
+
+        if (notes === null) return;
+
+        if (!notes.trim()) {
+            alert("Please enter a reason.");
+            return;
+        }
+    }
+
+    const confirmed = confirm(
+        "Are you sure you want to change this candidate's status to " +
+        newStatus + "?"
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await electionClient
+        .from("election_candidates")
+        .update({
+            approval_status: newStatus,
+            review_notes: notes.trim(),
+            reviewed_by: currentAdminId,
+            reviewed_at: new Date().toISOString()
+        })
+        .eq("id", candidateId)
+        .eq("election_id", electionId);
+
+    if (error) {
+        console.error(error);
+        showMessage("Unable to update candidate: " + error.message, "error");
+        return;
+    }
+
+    showMessage("Candidate application status updated successfully.", "success");
+
+    await loadCandidates();
+}
+
+async function initializePage() {
+    if (!electionId) {
+        showMessage("Missing election ID. Open this page from an election management page.", "error");
+        return;
+    }
+
+    const authorized = await checkAdministrator();
+
+    if (!authorized) return;
+
+    const electionLoaded = await loadElection();
+
+    if (!electionLoaded) return;
+
+    await loadCandidates();
+}
+
+initializePage();
+</script>
+
+</body>
+</html>
