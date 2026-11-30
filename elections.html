@@ -690,13 +690,11 @@
         return true;
     }
 
+    
     // LOAD SAVED ELECTIONS
     async function loadSavedElections() {
-        const tableBody =
-            document.getElementById("electionsTableBody");
-
-        const loadingMessage =
-            document.getElementById("electionsLoadingMessage");
+        const tableBody = document.getElementById("electionsTableBody");
+        const loadingMessage = document.getElementById("electionsLoadingMessage");
 
         loadingMessage.textContent = "Loading elections...";
 
@@ -707,8 +705,7 @@
 
         if (error) {
             console.error("Error loading elections:", error);
-            loadingMessage.textContent =
-                "Unable to load elections: " + error.message;
+            loadingMessage.textContent = "Unable to load elections: " + error.message;
             return;
         }
 
@@ -717,24 +714,23 @@
         if (!elections || elections.length === 0) {
             tableBody.innerHTML = `
                 <tr>
-                    <td colspan="6" style="padding:20px; text-align:center;">
+                    <td colspan="7" style="padding:20px; text-align:center;">
                         No elections have been created yet.
                     </td>
                 </tr>
             `;
-
             loadingMessage.textContent = "";
             return;
         }
 
+        const votingMethods = {
+            individual: "Individual Voting",
+            party: "Party Voting",
+            both: "Individual and Party Voting"
+        };
+
         elections.forEach(function(election) {
             const row = document.createElement("tr");
-
-            const votingMethods = {
-                individual: "Individual Voting",
-                party: "Party Voting",
-                both: "Individual and Party Voting"
-            };
 
             const values = [
                 election.title,
@@ -747,125 +743,38 @@
 
             values.forEach(function(value) {
                 const cell = document.createElement("td");
-
                 cell.style.padding = "13px";
                 cell.style.borderBottom = "1px solid #e2e8ef";
                 cell.style.fontSize = "13px";
                 cell.textContent = value;
-
                 row.appendChild(cell);
             });
 
+            // ACTIONS COLUMN
+            const actionCell = document.createElement("td");
+            actionCell.style.padding = "13px";
+            actionCell.style.borderBottom = "1px solid #e2e8ef";
+
+            const manageButton = document.createElement("button");
+            manageButton.textContent = "Manage";
+            manageButton.style.background = "#102b46";
+            manageButton.style.color = "#ffffff";
+            manageButton.style.border = "none";
+            manageButton.style.padding = "9px 16px";
+            manageButton.style.borderRadius = "5px";
+            manageButton.style.cursor = "pointer";
+
+            manageButton.addEventListener("click", function() {
+                window.location.href =
+                    "election-management.html?id=" + encodeURIComponent(election.id);
+            });
+
+            actionCell.appendChild(manageButton);
+            row.appendChild(actionCell);
             tableBody.appendChild(row);
         });
 
-        loadingMessage.textContent =
-            elections.length + " election(s) found.";
-    }
-
-    async function initializeElectionDashboard() {
-        const authorized = await checkElectionAdministrator();
-
-        if (!authorized) return;
-
-        // Display existing elections
-        await loadSavedElections();
-
-        const electionForm =
-            document.getElementById("createElectionForm");
-
-        const electionMessage =
-            document.getElementById("electionMessage");
-
-        electionForm.addEventListener("submit", async function(event) {
-            event.preventDefault();
-
-            const submitButton =
-                electionForm.querySelector('button[type="submit"]');
-
-            const title =
-                document.getElementById("electionTitle").value.trim();
-
-            const cohort =
-                document.getElementById("electionCohort").value;
-
-            const electionType =
-                document.getElementById("electionType").value;
-
-            const description =
-                document.getElementById("electionDescription").value.trim();
-
-            const startValue =
-                document.getElementById("electionStart").value;
-
-            const endValue =
-                document.getElementById("electionEnd").value;
-
-            const start = new Date(startValue);
-            const end = new Date(endValue);
-
-            if (!title || !cohort || !startValue || !endValue) {
-                electionMessage.style.color = "#c0392b";
-                electionMessage.textContent =
-                    "Please complete all required fields.";
-                return;
-            }
-
-            if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
-                electionMessage.style.color = "#c0392b";
-                electionMessage.textContent =
-                    "The closing date and time must be later than the opening date and time.";
-                return;
-            }
-
-            const electionData = {
-                title: title,
-                cohort: cohort,
-                description: description || null,
-                election_type: electionType,
-                start_at: start.toISOString(),
-                end_at: end.toISOString(),
-                status: "draft"
-            };
-
-            submitButton.disabled = true;
-            submitButton.textContent = "Saving Election...";
-
-            electionMessage.style.color = "#8a6500";
-            electionMessage.textContent =
-                "Please wait. Saving election information...";
-
-            try {
-                const { data, error } = await electionSupabaseClient
-                    .from("elections")
-                    .insert([electionData])
-                    .select()
-                    .single();
-
-                if (error) throw error;
-
-                electionMessage.style.color = "#16803c";
-                electionMessage.textContent =
-                    "Election successfully created! Election ID: " +
-                    data.id + ". Status: Draft.";
-
-                electionForm.reset();
-
-                // Refresh the saved elections table
-                await loadSavedElections();
-
-            } catch (error) {
-                console.error("Election creation error:", error);
-
-                electionMessage.style.color = "#c0392b";
-                electionMessage.textContent =
-                    "Unable to save election: " + error.message;
-
-            } finally {
-                submitButton.disabled = false;
-                submitButton.textContent = "Create Election";
-            }
-        });
+        loadingMessage.textContent = elections.length + " election(s) found.";
     }
 
     initializeElectionDashboard();
