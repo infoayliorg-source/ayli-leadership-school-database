@@ -653,10 +653,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
+
 <script>
     const electionSupabaseClient = supabase.createClient(
         "https://jutxahzlecbbphgxlouy.supabase.co",
-        "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk"
+        "YOUR_EXISTING_SUPABASE_PUBLISHABLE_KEY"
     );
 
     async function checkElectionAdministrator() {
@@ -688,10 +689,86 @@
         return true;
     }
 
+    // LOAD SAVED ELECTIONS
+    async function loadSavedElections() {
+        const tableBody =
+            document.getElementById("electionsTableBody");
+
+        const loadingMessage =
+            document.getElementById("electionsLoadingMessage");
+
+        loadingMessage.textContent = "Loading elections...";
+
+        const { data: elections, error } = await electionSupabaseClient
+            .from("elections")
+            .select("id, title, cohort, election_type, start_at, end_at, status, created_at")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error("Error loading elections:", error);
+            loadingMessage.textContent =
+                "Unable to load elections: " + error.message;
+            return;
+        }
+
+        tableBody.innerHTML = "";
+
+        if (!elections || elections.length === 0) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="padding:20px; text-align:center;">
+                        No elections have been created yet.
+                    </td>
+                </tr>
+            `;
+
+            loadingMessage.textContent = "";
+            return;
+        }
+
+        elections.forEach(function(election) {
+            const row = document.createElement("tr");
+
+            const votingMethods = {
+                individual: "Individual Voting",
+                party: "Party Voting",
+                both: "Individual and Party Voting"
+            };
+
+            const values = [
+                election.title,
+                election.cohort,
+                votingMethods[election.election_type] || election.election_type,
+                new Date(election.start_at).toLocaleString(),
+                new Date(election.end_at).toLocaleString(),
+                election.status.toUpperCase()
+            ];
+
+            values.forEach(function(value) {
+                const cell = document.createElement("td");
+
+                cell.style.padding = "13px";
+                cell.style.borderBottom = "1px solid #e2e8ef";
+                cell.style.fontSize = "13px";
+                cell.textContent = value;
+
+                row.appendChild(cell);
+            });
+
+            tableBody.appendChild(row);
+        });
+
+        loadingMessage.textContent =
+            elections.length + " election(s) found.";
+    }
+
     async function initializeElectionDashboard() {
         const authorized = await checkElectionAdministrator();
 
         if (!authorized) return;
+
+        // Display existing elections
+        await loadSavedElections();
 
         const electionForm =
             document.getElementById("createElectionForm");
@@ -764,17 +841,17 @@
                     .select()
                     .single();
 
-                if (error) {
-                    throw error;
-                }
+                if (error) throw error;
 
                 electionMessage.style.color = "#16803c";
                 electionMessage.textContent =
                     "Election successfully created! Election ID: " +
-                    data.id +
-                    ". Status: Draft.";
+                    data.id + ". Status: Draft.";
 
                 electionForm.reset();
+
+                // Refresh the saved elections table
+                await loadSavedElections();
 
             } catch (error) {
                 console.error("Election creation error:", error);
