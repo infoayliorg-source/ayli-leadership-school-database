@@ -604,10 +604,55 @@
 
     </main>
 
-    <!-- TEMPORARY FORM MESSAGE: NOT CONNECTED TO DATABASE -->
-    <script>
-        const electionForm = document.getElementById("createElectionForm");
-        const electionMessage = document.getElementById("electionMessage");
+   
+<!-- SUPABASE CONNECTION -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const electionSupabaseClient = supabase.createClient(
+        "https://jutxahzlecbbphgxlouy.supabase.co",
+        "YOUR_EXISTING_SUPABASE_PUBLISHABLE_KEY"
+    );
+
+    async function checkElectionAdministrator() {
+        const { data: { session }, error: sessionError } =
+            await electionSupabaseClient.auth.getSession();
+
+        if (sessionError || !session) {
+            window.location.href = "login.html";
+            return false;
+        }
+
+        const { data: admin, error } = await electionSupabaseClient
+            .from("election_admins")
+            .select("is_active")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
+
+        if (error || !admin || admin.is_active !== true) {
+            document.body.innerHTML = `
+                <div style="text-align:center; padding:60px 20px;">
+                    <h2>Access Denied</h2>
+                    <p>You are not authorized to manage AYLI elections.</p>
+                    <a href="index.html">Return to Main Dashboard</a>
+                </div>
+            `;
+            return false;
+        }
+
+        return true;
+    }
+
+    async function initializeElectionDashboard() {
+        const authorized = await checkElectionAdministrator();
+
+        if (!authorized) return;
+
+        const electionForm =
+            document.getElementById("createElectionForm");
+
+        const electionMessage =
+            document.getElementById("electionMessage");
 
         electionForm.addEventListener("submit", function(event) {
             event.preventDefault();
@@ -629,9 +674,13 @@
 
             electionMessage.style.color = "#8a6500";
             electionMessage.textContent =
-                "The form is ready. Database connection is the next step. No election has been saved.";
+                "Administrator verified. Database saving will be connected in the next step.";
         });
-    </script>
+    }
+
+    initializeElectionDashboard();
+</script>
+
 
 </body>
 </html>
