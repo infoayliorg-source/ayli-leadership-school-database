@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AYLI Student Elections</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        .election-container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .election-header {
+            background: #102c50;
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .election-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .election-card h3 {
+            color: #102c50;
+        }
+
+        .election-button {
+            display: inline-block;
+            background: #c49a36;
+            color: #fff;
+            padding: 11px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .status {
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .status.pending { color: #b7791f; }
+        .status.approved { color: green; }
+        .status.rejected { color: red; }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #102c50;
+            font-weight: bold;
+        }
+
+        #message {
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="election-container">
+
+    <a href="student-dashboard.html" class="back-link">
+        ← Back to Student Dashboard
+    </a>
+
+    <div class="election-header">
+        <h1>🗳️ AYLI Election Centre</h1>
+        <p>
+            Welcome to the Africa Youth Leadership Institute
+            Student Electoral Centre.
+        </p>
+        <div id="studentInformation">
+            Loading student information...
+        </div>
+    </div>
+
+    <div id="message"></div>
+
+    <h2>Available Elections</h2>
+    <div id="electionsContainer">
+        Loading elections...
+    </div>
+
+    <h2>My Candidate Applications</h2>
+    <div id="applicationsContainer">
+        Loading your applications...
+    </div>
+
+</div>
+
+<script>
+const ELECTION_SUPABASE_URL =
+    "https://jutxahzlecbbphgxlouy.supabase.co";
+
+const ELECTION_SUPABASE_KEY =
+    "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
+
+const electionClient = supabase.createClient(
+    ELECTION_SUPABASE_URL,
+    ELECTION_SUPABASE_KEY
+);
+
+const loggedIn =
+    localStorage.getItem("ayliStudentLoggedIn");
+
+const ayliId =
+    localStorage.getItem("ayliCurrentStudentId");
+
+let currentStudent = null;
+
+function showMessage(message) {
+    const box = document.getElementById("message");
+    box.textContent = message;
+    box.style.display = "block";
+}
+
+async function initializeElectionPage() {
+
+    if (loggedIn !== "true" || !ayliId) {
+        window.location.href = "student-login.html";
+        return;
+    }
+
+    try {
+        const { data: student, error: studentError } =
+            await electionClient
+                .from("students")
+                .select("id, ayli_id, first_name, middle_name, last_name, cohort, chapter")
+                .eq("ayli_id", ayliId)
+                .single();
+
+        if (studentError || !student) {
+            throw new Error("Unable to verify your student record.");
+        }
+
+        currentStudent = student;
+
+        const fullName = [
+            student.first_name,
+            student.middle_name,
+            student.last_name
+        ].filter(Boolean).join(" ");
+
+        document.getElementById("studentInformation").textContent =
+            `${fullName} | AYLI ID: ${student.ayli_id} | Cohort: ${student.cohort} | Chapter: ${student.chapter}`;
+
+        await loadElections();
+        await loadApplications();
+
+    } catch (error) {
+        console.error("Election page error:", error);
+        showMessage(error.message);
+    }
+}
+
+async function loadElections() {
+
+    const container =
+        document.getElementById("electionsContainer");
+
+    const { data: elections, error } =
+        await electionClient
+            .from("elections")
+            .select("*")
+            .in("status", ["scheduled", "open"])
+            .order("start_at", { ascending: true });
+
+    if (error) {
+        console.error("Election loading error:", error);
+        container.textContent = "Unable to load elections.";
+        return;
+    }
+
+    const eligibleElections = (elections || []).filter(
+        election => election.cohort === currentStudent.cohort
+    );
+
+    if (!eligibleElections.length) {
+        container.textContent =
+            "There are currently no elections available for your cohort.";
+        return;
+    }
+
+    for (const election of eligibleElections) {
+
+        const card = document.createElement("div");
+        card.className = "election-card";
+
+        const title = document.createElement("h3");
+        title.textContent = election.title;
+
+        const description = document.createElement("p");
+        description.textContent =
+            election.description || "AYLI student election.";
+
+        const details = document.createElement("p");
+        details.textContent =
+            `Voting method: ${election.election_type.toUpperCase()} | Status: ${election.status}`;
+
+        const positionsContainer = document.createElement("div");
+        positionsContainer.textContent = "Loading positions...";
+
+        card.append(title, description, details, positionsContainer);
+        container.appendChild(card);
+
+        const { data: positions, error: positionError } =
+            await electionClient
+                .from("election_positions")
+                .select("id, position_name, description, max_winners")
+                .eq("election_id", election.id);
+
+        if (positionError) {
+            positionsContainer.textContent =
+                "Unable to load electoral positions.";
+            console.error(positionError);
+            continue;
+        }
+
+        positionsContainer.replaceChildren();
+
+        if (!positions || !positions.length) {
+            positionsContainer.textContent =
+                "No electoral positions have been published.";
+            continue;
+        }
+
+        positions.forEach(position => {
+            const positionCard = document.createElement("p");
+            positionCard.textContent =
+                `${position.position_name} — Maximum winners: ${position.max_winners}`;
+
+            positionsContainer.appendChild(positionCard);
+        });
+
+        const note = document.createElement("p");
+        note.textContent =
+            "Candidate applications will be available when the application feature is enabled.";
+
+        card.appendChild(note);
+    }
+}
+
+async function loadApplications() {
+
+    const container =
+        document.getElementById("applicationsContainer");
+
+    const { data: applications, error } =
+        await electionClient
+            .from("election_candidates")
+            .select(`
+                id,
+                election_id,
+                position_id,
+                party_id,
+                approval_status,
+                created_at,
+                elections(title),
+                election_positions(position_name),
+                election_parties(party_name, party_abbreviation)
+            `)
+            .eq("student_id", currentStudent.id)
+            .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Application loading error:", error);
+        container.textContent =
+            "Unable to retrieve your application records.";
+        return;
+    }
+
+    if (!applications || applications.length === 0) {
+        container.textContent =
+            "You have not submitted any candidate applications yet.";
+        return;
+    }
+
+    applications.forEach(application => {
+
+        const card = document.createElement("div");
+        card.className = "election-card";
+
+        const title = document.createElement("h3");
+        title.textContent =
+            application.elections?.title || "AYLI Election";
+
+        const position = document.createElement("p");
+        position.textContent =
+            "Position: " +
+            (application.election_positions?.position_name || "Not available");
+
+        const party = document.createElement("p");
+        party.textContent =
+            "Party: " +
+            (application.election_parties?.party_name || "Independent / Not selected");
+
+        const status = document.createElement("p");
+        status.textContent =
+            "Application status: " + application.approval_status;
+
+        status.className =
+            "status " + application.approval_status;
+
+        card.append(title, position, party, status);
+        container.appendChild(card);
+    });
+}
+
+initializeElectionPage();
+</script>
+
+</body>
+</html>
