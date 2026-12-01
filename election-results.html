@@ -1,0 +1,929 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AYLI Election Results</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            color: #263238;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background: #102b46;
+            color: white;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 25px 15px;
+            overflow-y: auto;
+        }
+
+        .brand {
+            text-align: center;
+            padding-bottom: 25px;
+            border-bottom: 1px solid #ffffff30;
+        }
+
+        .brand h2 {
+            color: #f4c542;
+            font-size: 22px;
+        }
+
+        .brand p {
+            font-size: 12px;
+            margin-top: 8px;
+            color: #dce6ef;
+        }
+
+        nav {
+            margin-top: 30px;
+        }
+
+        nav a {
+            display: block;
+            padding: 14px;
+            margin-bottom: 8px;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        nav a:hover,
+        nav a.active {
+            background: #1c527d;
+            color: #f4c542;
+        }
+
+        .main {
+            margin-left: 250px;
+            padding: 30px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .topbar h1 {
+            color: #102b46;
+            font-size: 25px;
+        }
+
+        .admin-label {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .welcome {
+            background: #102b46;
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .welcome h2 {
+            color: #f4c542;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 9px;
+            border-left: 4px solid #f4c542;
+            box-shadow: 0 2px 8px #00000008;
+        }
+
+        .stat-card p {
+            color: #687786;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            color: #102b46;
+            font-size: 28px;
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px #00000008;
+        }
+
+        .section h2 {
+            color: #102b46;
+            margin-bottom: 18px;
+            font-size: 20px;
+        }
+
+        .election-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .detail-item {
+            padding: 15px;
+            background: #f4f6f9;
+            border-radius: 7px;
+        }
+
+        .detail-item span {
+            display: block;
+            color: #687786;
+            font-size: 12px;
+            margin-bottom: 7px;
+        }
+
+        .detail-item strong {
+            color: #102b46;
+            font-size: 14px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            background: #fff2cc;
+            color: #8a6500;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .position-card {
+            border: 1px solid #e2e8ef;
+            border-radius: 9px;
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .position-header {
+            background: #102b46;
+            color: white;
+            padding: 17px;
+        }
+
+        .position-header h3 {
+            color: #f4c542;
+            font-size: 17px;
+        }
+
+        .position-header p {
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8ef;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f4f6f9;
+            color: #102b46;
+        }
+
+        .candidate-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .candidate-info img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 50%;
+            background: #e2e8ef;
+        }
+
+        .rank {
+            font-weight: bold;
+            color: #102b46;
+        }
+
+        .winner {
+            color: #147a45;
+            font-weight: bold;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #687786;
+            font-size: 14px;
+        }
+
+        .refresh-btn {
+            background: #102b46;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .refresh-btn:hover {
+            background: #1c527d;
+        }
+
+        .message {
+            padding: 14px;
+            background: #f4f6f9;
+            border-radius: 7px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #687786;
+        }
+
+        .error {
+            color: #b42318;
+            background: #fff0ee;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #687786;
+            font-size: 12px;
+        }
+
+        @media(max-width: 1000px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 700px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .election-details {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 420px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+    <div class="brand">
+        <h2>AYLI</h2>
+        <p>Election Administration</p>
+    </div>
+
+    <nav>
+        <a href="elections.html">Election Dashboard</a>
+        <a href="election-management.html?id=1">Electoral Positions</a>
+        <a href="election-parties.html?id=1">Political Parties</a>
+        <a href="election-candidates.html?id=1">Candidates</a>
+        <a href="#" class="active">Election Results</a>
+        <a href="index.html">Main Admin System</a>
+    </nav>
+
+</aside>
+
+<main class="main">
+
+    <div class="topbar">
+        <h1>Election Results</h1>
+        <button class="refresh-btn" onclick="loadResults()">
+            Refresh Results
+        </button>
+    </div>
+
+    <div id="pageMessage" class="message">
+        Checking administrator access...
+    </div>
+
+    <section class="welcome">
+        <h2>AYLI Election Results Dashboard</h2>
+        <p>
+            Monitor electoral performance, individual candidate votes,
+            political party votes and voter participation.
+            All figures are retrieved from the AYLI Election Database.
+        </p>
+    </section>
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <p>Total Ballots Recorded</p>
+            <h2 id="totalVotes">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Registered Voters</p>
+            <h2 id="totalVoters">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Voters Who Have Voted</p>
+            <h2 id="votersVoted">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Voter Turnout</p>
+            <h2 id="turnout">0%</h2>
+        </div>
+
+    </section>
+
+    <section class="section">
+
+        <h2>Election Information</h2>
+
+        <div class="election-details">
+
+            <div class="detail-item">
+                <span>Election Title</span>
+                <strong id="electionTitle">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Cohort</span>
+                <strong id="electionCohort">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Voting Method</span>
+                <strong id="electionType">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Election Status</span>
+                <strong id="electionStatus">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Opening Date</span>
+                <strong id="electionStart">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Closing Date</span>
+                <strong id="electionEnd">Loading...</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="section">
+
+        <h2>Results by Electoral Position</h2>
+
+        <p style="color:#687786;font-size:13px;margin-bottom:20px;">
+            Individual and party votes are displayed separately.
+        </p>
+
+        <div id="resultsContainer">
+            <div class="empty">Loading election results...</div>
+        </div>
+
+    </section>
+
+    <footer>
+        Africa Youth Leadership Institute (AYLI)<br>
+        Election Administration System
+    </footer>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+    const electionSupabaseClient = supabase.createClient(
+        "https://jutxahzlecbbphgxlouy.supabase.co",
+        "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk"
+    );
+
+    const params = new URLSearchParams(window.location.search);
+    const electionId = params.get("id");
+
+    let administratorAuthorized = false;
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function(char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
+    }
+
+    function formatDate(value) {
+        if (!value) return "Not available";
+
+        return new Date(value).toLocaleString();
+    }
+
+    function showMessage(message, isError = false) {
+        const element = document.getElementById("pageMessage");
+
+        element.textContent = message;
+        element.className = isError
+            ? "message error"
+            : "message";
+    }
+
+    async function checkElectionAdministrator() {
+
+        const { data: { session }, error: sessionError } =
+            await electionSupabaseClient.auth.getSession();
+
+        if (sessionError || !session) {
+            window.location.href = "login.html";
+            return false;
+        }
+
+        const { data: admin, error } = await electionSupabaseClient
+            .from("election_admins")
+            .select("is_active")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
+
+        if (error || !admin || admin.is_active !== true) {
+            document.body.innerHTML = `
+                <div style="text-align:center;padding:70px 20px;">
+                    <h2>Access Denied</h2>
+                    <p>You are not authorized to view AYLI election results.</p>
+                    <a href="index.html">Return to Main Dashboard</a>
+                </div>
+            `;
+
+            return false;
+        }
+
+        return true;
+    }
+
+    async function loadResults() {
+
+        if (!administratorAuthorized) return;
+
+        if (!electionId) {
+            showMessage("No election ID was provided in the page URL.", true);
+            return;
+        }
+
+        showMessage("Loading election results...");
+
+        const container = document.getElementById("resultsContainer");
+
+        container.innerHTML =
+            '<div class="empty">Loading results...</div>';
+
+        try {
+
+            const [
+                electionResult,
+                positionsResult,
+                ballotsResult,
+                votersResult,
+                candidatesResult,
+                partiesResult,
+                studentsResult
+            ] = await Promise.all([
+
+                electionSupabaseClient
+                    .from("elections")
+                    .select("*")
+                    .eq("id", electionId)
+                    .single(),
+
+                electionSupabaseClient
+                    .from("election_positions")
+                    .select("*")
+                    .eq("election_id", electionId)
+                    .order("id"),
+
+                electionSupabaseClient
+                    .from("election_ballots")
+                    .select("*")
+                    .eq("election_id", electionId),
+
+                electionSupabaseClient
+                    .from("election_voters")
+                    .select("id, has_voted")
+                    .eq("election_id", electionId),
+
+                electionSupabaseClient
+                    .from("election_candidates")
+                    .select("*")
+                    .eq("election_id", electionId)
+                    .eq("approval_status", "approved"),
+
+                electionSupabaseClient
+                    .from("election_parties")
+                    .select("*")
+                    .eq("election_id", electionId)
+                    .eq("approval_status", "approved"),
+
+                electionSupabaseClient
+                    .from("students")
+                    .select("id, ayli_id, first_name, middle_name, last_name, photo_url")
+
+            ]);
+
+            const results = [
+                electionResult,
+                positionsResult,
+                ballotsResult,
+                votersResult,
+                candidatesResult,
+                partiesResult,
+                studentsResult
+            ];
+
+            const failed = results.find(result => result.error);
+
+            if (failed) {
+                throw new Error(failed.error.message);
+            }
+
+            const election = electionResult.data;
+            const positions = positionsResult.data || [];
+            const ballots = ballotsResult.data || [];
+            const voters = votersResult.data || [];
+            const candidates = candidatesResult.data || [];
+            const parties = partiesResult.data || [];
+            const students = studentsResult.data || [];
+
+            if (!election) {
+                throw new Error("Election not found.");
+            }
+
+            const studentMap = new Map(
+                students.map(student => [String(student.id), student])
+            );
+
+            const candidateMap = new Map(
+                candidates.map(candidate => [String(candidate.id), candidate])
+            );
+
+            const partyMap = new Map(
+                parties.map(party => [String(party.id), party])
+            );
+
+            const totalVoters = voters.length;
+
+            const votersVoted = voters.filter(
+                voter => voter.has_voted === true
+            ).length;
+
+            const turnout = totalVoters > 0
+                ? (votersVoted / totalVoters) * 100
+                : 0;
+
+            document.getElementById("totalVotes").textContent =
+                ballots.length.toLocaleString();
+
+            document.getElementById("totalVoters").textContent =
+                totalVoters.toLocaleString();
+
+            document.getElementById("votersVoted").textContent =
+                votersVoted.toLocaleString();
+
+            document.getElementById("turnout").textContent =
+                turnout.toFixed(1) + "%";
+
+            document.getElementById("electionTitle").textContent =
+                election.title;
+
+            document.getElementById("electionCohort").textContent =
+                election.cohort;
+
+            document.getElementById("electionType").textContent =
+                election.election_type.toUpperCase();
+
+            document.getElementById("electionStatus").innerHTML =
+                '<span class="status">' +
+                escapeHtml(election.status.toUpperCase()) +
+                '</span>';
+
+            document.getElementById("electionStart").textContent =
+                formatDate(election.start_at);
+
+            document.getElementById("electionEnd").textContent =
+                formatDate(election.end_at);
+
+            if (positions.length === 0) {
+                container.innerHTML =
+                    '<div class="empty">No electoral positions have been created.</div>';
+
+                showMessage("Election information loaded successfully.");
+                return;
+            }
+
+            let html = "";
+
+            positions.forEach(position => {
+
+                const positionBallots = ballots.filter(
+                    ballot => String(ballot.position_id) === String(position.id)
+                );
+
+                html += `
+                    <div class="position-card">
+
+                        <div class="position-header">
+                            <h3>${escapeHtml(position.position_name)}</h3>
+                            <p>Maximum winners: ${position.max_winners}</p>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Candidate / Party</th>
+                                        <th>AYLI ID / Abbreviation</th>
+                                        <th>Votes</th>
+                                        <th>Vote Type</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+
+                const individualVotes = new Map();
+                const partyVotes = new Map();
+
+                positionBallots.forEach(ballot => {
+
+                    if (ballot.vote_type === "individual" &&
+                        ballot.candidate_id !== null) {
+
+                        const id = String(ballot.candidate_id);
+
+                        individualVotes.set(
+                            id,
+                            (individualVotes.get(id) || 0) + 1
+                        );
+                    }
+
+                    if (ballot.vote_type === "party" &&
+                        ballot.party_id !== null) {
+
+                        const id = String(ballot.party_id);
+
+                        partyVotes.set(
+                            id,
+                            (partyVotes.get(id) || 0) + 1
+                        );
+                    }
+
+                });
+
+                let rows = [];
+
+                candidates
+                    .filter(candidate =>
+                        String(candidate.position_id) === String(position.id)
+                    )
+                    .forEach(candidate => {
+
+                        const student = studentMap.get(
+                            String(candidate.student_id)
+                        );
+
+                        if (!student) return;
+
+                        const fullName = [
+                            student.first_name,
+                            student.middle_name,
+                            student.last_name
+                        ].filter(Boolean).join(" ");
+
+                        rows.push({
+                            name: fullName,
+                            reference: student.ayli_id,
+                            photo: student.photo_url,
+                            votes: individualVotes.get(String(candidate.id)) || 0,
+                            type: "Individual"
+                        });
+
+                    });
+
+                if (election.election_type === "party" ||
+                    election.election_type === "both") {
+
+                    parties.forEach(party => {
+
+                        rows.push({
+                            name: party.party_name,
+                            reference: party.party_abbreviation,
+                            photo: party.party_logo_url,
+                            votes: partyVotes.get(String(party.id)) || 0,
+                            type: "Party"
+                        });
+
+                    });
+
+                }
+
+                rows.sort((a, b) => b.votes - a.votes);
+
+                if (rows.length === 0) {
+
+                    html += `
+                        <tr>
+                            <td colspan="5" class="empty">
+                                No approved candidates or parties found.
+                            </td>
+                        </tr>
+                    `;
+
+                } else {
+
+                    rows.forEach((row, index) => {
+
+                        const rank = index + 1;
+
+                        const winnerEligible =
+                            election.status === "closed" ||
+                            election.status === "published";
+
+                        const isWinner =
+                            winnerEligible &&
+                            row.votes > 0 &&
+                            rank <= position.max_winners &&
+                            (
+                                index === 0 ||
+                                row.votes < rows[index - 1].votes
+                            );
+
+                        const photo = row.photo
+                            ? escapeHtml(row.photo)
+                            : "";
+
+                        html += `
+                            <tr>
+
+                                <td class="rank">#${rank}</td>
+
+                                <td>
+                                    <div class="candidate-info">
+                                        ${
+                                            photo
+                                            ? `<img src="${photo}" alt="" onerror="this.style.display='none'">`
+                                            : ""
+                                        }
+                                        <strong>${escapeHtml(row.name)}</strong>
+                                    </div>
+                                </td>
+
+                                <td>${escapeHtml(row.reference)}</td>
+
+                                <td><strong>${row.votes}</strong></td>
+
+                                <td>
+                                    ${escapeHtml(row.type)}
+                                    ${isWinner ? '<span class="winner"> — Leading</span>' : ''}
+                                </td>
+
+                            </tr>
+                        `;
+
+                    });
+
+                }
+
+                html += `
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                `;
+
+            });
+
+            container.innerHTML = html;
+
+            if (ballots.length === 0) {
+                showMessage(
+                    "Election information loaded. No votes have been recorded yet."
+                );
+            } else if (election.status === "published") {
+                showMessage(
+                    "Official published election results loaded successfully."
+                );
+            } else if (election.status === "closed") {
+                showMessage(
+                    "Preliminary results loaded. These results are not yet officially published."
+                );
+            } else {
+                showMessage(
+                    "Preliminary results only. Voting is not yet closed, so no winners are declared."
+                );
+            }
+
+        } catch (error) {
+
+            console.error("Election results error:", error);
+
+            container.innerHTML =
+                '<div class="empty">Unable to load election results.</div>';
+
+            showMessage(
+                "Error loading results: " + error.message,
+                true
+            );
+
+        }
+
+    }
+
+    async function initializeResultsPage() {
+
+        administratorAuthorized =
+            await checkElectionAdministrator();
+
+        if (!administratorAuthorized) return;
+
+        await loadResults();
+
+    }
+
+    initializeResultsPage();
+
+</script>
+
+</body>
+</html>
