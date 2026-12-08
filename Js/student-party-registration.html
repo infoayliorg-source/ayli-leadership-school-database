@@ -85,6 +85,7 @@
             padding: 12px;
             border-radius: 6px;
             display: none;
+            line-height: 1.5;
         }
 
         .notice {
@@ -101,15 +102,15 @@
 
 <header>
     <h1>AFRICA YOUTH LEADERSHIP INSTITUTE</h1>
-    <p>Cohort 13 Student Election</p>
+    <p>AYLI Student Election</p>
 </header>
 
 <main>
     <h2>Political Party Registration</h2>
 
     <p>
-        Eligible Cohort 13 students may submit applications
-        to establish a political party for the AYLI student election.
+        Eligible AYLI students may submit applications
+        to establish a political party for an AYLI student election.
     </p>
 
     <div class="notice">
@@ -126,6 +127,7 @@
             id="ayliId"
             placeholder="Example: AYLI-C13-001"
             required
+            autocomplete="username"
         >
 
         <label for="password">Student Portal Password</label>
@@ -149,7 +151,7 @@
             type="text"
             id="abbreviation"
             required
-            maxlength="15"
+            maxlength="12"
         >
 
         <label for="logo">Party Logo URL (Optional)</label>
@@ -163,6 +165,7 @@
         <textarea
             id="manifesto"
             required
+            maxlength="5000"
             placeholder="Explain your party's vision, objectives and proposed policies."
         ></textarea>
 
@@ -176,10 +179,11 @@
 </main>
 
 <script>
-const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
+const SUPABASE_URL =
+    "https://jutxahzlecbbphgxlouy.supabase.co";
 
 const SUPABASE_KEY =
-"sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
+    "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
 
 const db = window.supabase.createClient(
     SUPABASE_URL,
@@ -203,10 +207,80 @@ function showMessage(text, success = false) {
 form.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    showMessage(
-        "Registration is not yet activated. Please wait for the secure student verification service.",
-        false
-    );
+    if (!electionId || !/^\d+$/.test(electionId)) {
+        showMessage(
+            "Election information is missing or invalid. Please open this page from the election portal."
+        );
+        return;
+    }
+
+    const ayliId = document.getElementById("ayliId").value.trim();
+    const password = document.getElementById("password").value;
+    const partyName = document.getElementById("partyName").value.trim();
+    const abbreviation = document.getElementById("abbreviation").value.trim();
+    const logo = document.getElementById("logo").value.trim();
+    const manifesto = document.getElementById("manifesto").value.trim();
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting Application...";
+
+    showMessage("Verifying your details and submitting your application...", true);
+
+    try {
+        const { data, error } = await db.functions.invoke(
+            "ayli-student-party-registration",
+            {
+                body: {
+                    ayli_id: ayliId,
+                    password: password,
+                    election_id: Number(electionId),
+                    party_name: partyName,
+                    party_abbreviation: abbreviation,
+                    party_logo_url: logo || null,
+                    manifesto: manifesto
+                }
+            }
+        );
+
+        if (error) {
+            let errorMessage = "Unable to submit your application. Please try again.";
+
+            if (error.context) {
+                try {
+                    const responseData = await error.context.json();
+                    if (responseData.error) {
+                        errorMessage = responseData.error;
+                    }
+                } catch (_) {
+                    // Keep the general error message.
+                }
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        if (!data) {
+            throw new Error("The server returned an empty response.");
+        }
+
+        if (data.error) {
+            throw new Error(data.error);
+        }
+
+        showMessage(
+            data.message || "Your party application was submitted successfully.",
+            true
+        );
+
+        form.reset();
+
+    } catch (error) {
+        console.error("Party application error:", error);
+        showMessage(error.message || "An unexpected error occurred.");
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Party Application";
+    }
 });
 </script>
 
