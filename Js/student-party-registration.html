@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AYLI Student Party Registration</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #17243a;
+        }
+
+        header {
+            background: #102b50;
+            color: white;
+            padding: 22px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+            font-size: 23px;
+        }
+
+        main {
+            max-width: 720px;
+            margin: 35px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,.07);
+        }
+
+        h2 {
+            color: #102b50;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 18px 0 7px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd3df;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 22px;
+            padding: 13px 22px;
+            background: #102b50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 18px;
+            padding: 12px;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .notice {
+            background: #fff7e6;
+            padding: 13px;
+            border-left: 4px solid #c89b3c;
+            margin: 20px 0;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>AFRICA YOUTH LEADERSHIP INSTITUTE</h1>
+    <p>Cohort 13 Student Election</p>
+</header>
+
+<main>
+    <h2>Political Party Registration</h2>
+
+    <p>
+        Eligible Cohort 13 students may submit applications
+        to establish a political party for the AYLI student election.
+    </p>
+
+    <div class="notice">
+        All applications are subject to review and approval
+        by the AYLI Election Administration.
+        Submission does not automatically establish an approved party.
+    </div>
+
+    <form id="partyForm">
+
+        <label for="ayliId">AYLI Student ID</label>
+        <input
+            type="text"
+            id="ayliId"
+            placeholder="Example: AYLI-C13-001"
+            required
+        >
+
+        <label for="password">Student Portal Password</label>
+        <input
+            type="password"
+            id="password"
+            required
+            autocomplete="current-password"
+        >
+
+        <label for="partyName">Political Party Name</label>
+        <input
+            type="text"
+            id="partyName"
+            required
+            maxlength="100"
+        >
+
+        <label for="abbreviation">Party Abbreviation</label>
+        <input
+            type="text"
+            id="abbreviation"
+            required
+            maxlength="15"
+        >
+
+        <label for="logo">Party Logo URL (Optional)</label>
+        <input
+            type="url"
+            id="logo"
+            placeholder="https://example.com/logo.png"
+        >
+
+        <label for="manifesto">Party Manifesto</label>
+        <textarea
+            id="manifesto"
+            required
+            placeholder="Explain your party's vision, objectives and proposed policies."
+        ></textarea>
+
+        <button type="submit" id="submitButton">
+            Submit Party Application
+        </button>
+
+    </form>
+
+    <div id="message" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const params = new URLSearchParams(window.location.search);
+const electionId = params.get("id");
+
+const form = document.getElementById("partyForm");
+const message = document.getElementById("message");
+const submitButton = document.getElementById("submitButton");
+
+function showMessage(text, success = false) {
+    message.style.display = "block";
+    message.textContent = text;
+    message.style.background = success ? "#e8f5e9" : "#ffebee";
+    message.style.color = success ? "#1b5e20" : "#b71c1c";
+}
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    showMessage(
+        "Registration is not yet activated. Please wait for the secure student verification service.",
+        false
+    );
+});
+</script>
+
+</body>
+</html>
