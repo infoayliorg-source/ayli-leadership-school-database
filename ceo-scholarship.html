@@ -1,0 +1,669 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CEO Scholarship Management | AYLI</title>
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+.scholarship-stats {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:16px;
+    margin-bottom:25px;
+}
+.scholarship-stat {
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.04);
+}
+.scholarship-stat span {
+    color:#718096;
+    font-size:12px;
+}
+.scholarship-stat strong {
+    display:block;
+    font-size:27px;
+    margin-top:8px;
+    color:#0f2d46;
+}
+.scholarship-card {
+    background:white;
+    padding:22px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.04);
+    margin-bottom:22px;
+}
+.scholarship-controls {
+    display:grid;
+    grid-template-columns:2fr 1fr 1fr auto;
+    gap:12px;
+}
+.scholarship-controls input,
+.scholarship-controls select {
+    min-width:0;
+}
+.scholarship-table {
+    overflow-x:auto;
+}
+.scholarship-table table {
+    width:100%;
+    border-collapse:collapse;
+    min-width:750px;
+}
+.scholarship-table th,
+.scholarship-table td {
+    padding:13px;
+    border-bottom:1px solid #e5e7eb;
+    text-align:left;
+    font-size:13px;
+}
+.scholarship-table th {
+    background:#f7fafc;
+    color:#526171;
+}
+.scholarship-status {
+    display:inline-block;
+    padding:5px 10px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:bold;
+}
+.pending {background:#fff7ed;color:#c2410c;}
+.under_review {background:#eff6ff;color:#1d4ed8;}
+.approved {background:#ecfdf5;color:#047857;}
+.rejected {background:#fef2f2;color:#b91c1c;}
+
+.scholarship-button {
+    background:#0f2d46;
+    color:white;
+    padding:9px 14px;
+}
+.scholarship-button:hover {background:#19476a;}
+.scholarship-button:disabled {opacity:.5;cursor:not-allowed;}
+
+.modal-overlay {
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.6);
+    z-index:3000;
+    overflow-y:auto;
+    padding:20px;
+}
+.modal-overlay.show {display:block;}
+.scholarship-modal {
+    background:white;
+    max-width:850px;
+    margin:30px auto;
+    border-radius:12px;
+    overflow:hidden;
+}
+.modal-heading {
+    padding:20px;
+    background:#0f2d46;
+    color:white;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+.modal-content {padding:25px;}
+.detail-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+}
+.detail-item {
+    padding:12px;
+    background:#f7fafc;
+    border-radius:7px;
+    overflow-wrap:anywhere;
+}
+.detail-item small {
+    display:block;
+    color:#718096;
+    margin-bottom:5px;
+}
+.detail-item p {font-size:14px;line-height:1.5;}
+.detail-wide {grid-column:1/-1;}
+.review-area {
+    margin-top:25px;
+    border-top:1px solid #e5e7eb;
+    padding-top:20px;
+}
+.review-area label {
+    display:block;
+    margin:12px 0 7px;
+    font-size:13px;
+    font-weight:bold;
+}
+.review-area textarea {min-height:110px;}
+.message {margin:15px 0;font-size:13px;}
+.close-modal {
+    background:white;
+    color:#0f2d46;
+}
+@media(max-width:800px) {
+    .scholarship-controls {grid-template-columns:1fr 1fr;}
+}
+@media(max-width:550px) {
+    .detail-grid {grid-template-columns:1fr;}
+    .detail-wide {grid-column:auto;}
+    .scholarship-controls {grid-template-columns:1fr;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<aside class="sidebar">
+    <div class="logo-area">
+        <div class="logo">AYLI</div>
+        <div class="logo-text">
+            <h2>AYLI</h2>
+            <p>LEADERSHIP SCHOOL</p>
+        </div>
+    </div>
+
+    <nav class="menu">
+        <div class="menu-title">Main Menu</div>
+
+        <a href="index.html"><span class="menu-icon">📊</span>Dashboard</a>
+        <a href="students.html"><span class="menu-icon">👨‍🎓</span>Students</a>
+        <a href="cohorts.html"><span class="menu-icon">🎓</span>Cohorts</a>
+        <a href="chapters.html"><span class="menu-icon">🌍</span>Chapters</a>
+        <a href="academic.html"><span class="menu-icon">📚</span>Academic Records</a>
+        <a href="library.html"><span class="menu-icon">📖</span>Digital Library</a>
+        <a href="curriculum.html"><span class="menu-icon">🎓</span>Curriculum Management</a>
+        <a href="honors.html"><span class="menu-icon">🏆</span>Honors Management</a>
+        <a href="leadership.html"><span class="menu-icon">👔</span>Leadership</a>
+        <a href="certificates.html"><span class="menu-icon">📜</span>Certificates</a>
+        <a href="alumni.html"><span class="menu-icon">🏆</span>Alumni</a>
+        <a href="applications.html"><span class="menu-icon">📝</span>Applications</a>
+        <a href="ceo-scholarship.html" class="active"><span class="menu-icon">🎓</span>CEO Scholarship</a>
+        <a href="graduation-clearance.html"><span class="menu-icon">🎓</span>Graduation Clearance</a>
+        <a href="class-schedule.html"><span class="menu-icon">📅</span>Class Schedule</a>
+        <a href="elections.html"><span class="menu-icon">🗳️</span>Election Management</a>
+        <a href="inquiries.html"><span class="menu-icon">✉️</span>Inquiries</a>
+
+        <div class="menu-title">Website Management</div>
+        <a href="website-news.html"><span class="menu-icon">📰</span>News & Announcements</a>
+        <a href="website-events.html"><span class="menu-icon">📅</span>Events & Appointments</a>
+        <a href="website-media.html"><span class="menu-icon">📸</span>Photos & Media</a>
+        <a href="website-homepage.html"><span class="menu-icon">🏠</span>Homepage Management</a>
+        <a href="reports.html"><span class="menu-icon">📊</span>Reports</a>
+    </nav>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+    <div class="page-title">
+        <h1>CEO Scholarship Management</h1>
+        <p>Africa Youth Leadership Institute | Office of the CEO</p>
+    </div>
+
+    <div class="admin">
+        <div class="admin-avatar">A</div>
+        <div class="admin-info">
+            <strong>Administrator</strong>
+            <span>Scholarship Administration</span>
+        </div>
+        <button class="logout-button" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<section class="content">
+
+    <div class="welcome">
+        <h2>🎓 CEO Scholarship Applications</h2>
+        <p>Review, evaluate and manage applications submitted through the AYLI CEO Scholarship Programme.</p>
+    </div>
+
+    <div id="pageMessage" class="message">Verifying administrator access...</div>
+
+    <div id="managementArea" style="display:none;">
+
+        <div class="scholarship-stats">
+            <div class="scholarship-stat">
+                <span>Total Applications</span>
+                <strong id="totalCount">0</strong>
+            </div>
+            <div class="scholarship-stat">
+                <span>Pending</span>
+                <strong id="pendingCount">0</strong>
+            </div>
+            <div class="scholarship-stat">
+                <span>Under Review</span>
+                <strong id="reviewCount">0</strong>
+            </div>
+            <div class="scholarship-stat">
+                <span>Approved</span>
+                <strong id="approvedCount">0</strong>
+            </div>
+            <div class="scholarship-stat">
+                <span>Rejected</span>
+                <strong id="rejectedCount">0</strong>
+            </div>
+        </div>
+
+        <div class="scholarship-card">
+            <h3>Application Management</h3>
+            <p class="card-description">Search and filter scholarship applications.</p>
+
+            <div class="scholarship-controls">
+                <input type="search" id="searchInput"
+                    placeholder="Search applicant or reference...">
+
+                <select id="statusFilter">
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="under_review">Under Review</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+
+                <select id="programmeFilter">
+                    <option value="">All Programmes</option>
+                </select>
+
+                <button class="scholarship-button" onclick="loadApplications()">
+                    Refresh
+                </button>
+            </div>
+        </div>
+
+        <div class="scholarship-card">
+            <h3>Scholarship Applicants</h3>
+            <p class="card-description">Applications received by the Office of the CEO.</p>
+
+            <div id="tableMessage" class="message"></div>
+
+            <div class="scholarship-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Applicant</th>
+                            <th>Country</th>
+                            <th>Programme</th>
+                            <th>Scholarship Type</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationsBody">
+                        <tr><td colspan="7">Loading applications...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+<footer class="footer">
+    <strong>Africa Youth Leadership Institute (AYLI)</strong><br>
+    CEO Scholarship Administration System © 2026
+</footer>
+
+</main>
+</div>
+
+<!-- APPLICANT DETAILS MODAL -->
+<div class="modal-overlay" id="applicationModal">
+    <div class="scholarship-modal">
+
+        <div class="modal-heading">
+            <h2>Applicant Information</h2>
+            <button class="close-modal" onclick="closeModal()">✕</button>
+        </div>
+
+        <div class="modal-content">
+            <div id="applicantDetails" class="detail-grid"></div>
+
+            <div class="review-area">
+                <h3>Administrative Review</h3>
+
+                <label for="reviewStatus">Application Decision</label>
+                <select id="reviewStatus">
+                    <option value="pending">Pending</option>
+                    <option value="under_review">Under Review</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+
+                <label for="reviewNotes">Internal Review Notes</label>
+                <textarea id="reviewNotes"
+                    placeholder="Enter internal assessment or administrative comments..."></textarea>
+
+                <p id="reviewMessage" class="message"></p>
+
+                <button class="scholarship-button" id="saveReviewButton"
+                    onclick="saveReview()">
+                    Save Review
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let applications = [];
+let currentApplication = null;
+let currentUser = null;
+
+function showMessage(message, color = "#526171") {
+    const element = document.getElementById("pageMessage");
+    element.textContent = message;
+    element.style.color = color;
+}
+
+async function initializePage() {
+    try {
+        const { data: { session }, error: sessionError } =
+            await db.auth.getSession();
+
+        if (sessionError || !session) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        currentUser = session.user;
+
+        // Verify authorization for the CEO Scholarship module.
+        const { data: admin, error: adminError } = await db
+            .from("ceo_scholarship_admins")
+            .select("user_id, role")
+            .eq("user_id", currentUser.id)
+            .eq("role", "admin")
+            .maybeSingle();
+
+        if (adminError || !admin) {
+            showMessage(
+                "Access denied. You are not authorized to manage CEO Scholarship applications.",
+                "#b91c1c"
+            );
+            return;
+        }
+
+        document.getElementById("managementArea").style.display = "block";
+        showMessage("Administrator access verified.", "#047857");
+
+        await loadApplications();
+
+    } catch (error) {
+        console.error(error);
+        showMessage("Unable to initialize the scholarship management system.", "#b91c1c");
+    }
+}
+
+async function logout() {
+    await db.auth.signOut();
+    window.location.href = "login.html";
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function statusLabel(status) {
+    const labels = {
+        pending: "Pending",
+        under_review: "Under Review",
+        approved: "Approved",
+        rejected: "Rejected"
+    };
+    return labels[status] || status;
+}
+
+async function loadApplications() {
+    const body = document.getElementById("applicationsBody");
+    const message = document.getElementById("tableMessage");
+
+    body.innerHTML = '<tr><td colspan="7">Loading applications...</td></tr>';
+    message.textContent = "";
+
+    const { data, error } = await db
+        .from("ceo_scholarship_applications")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Scholarship loading error:", error);
+        body.innerHTML = '<tr><td colspan="7">Unable to load applications. Check database permissions.</td></tr>';
+        message.textContent = error.message;
+        message.style.color = "#b91c1c";
+        return;
+    }
+
+    applications = data || [];
+
+    updateStatistics();
+    updateProgrammeFilter();
+    renderApplications();
+}
+
+function updateStatistics() {
+    document.getElementById("totalCount").textContent = applications.length;
+
+    document.getElementById("pendingCount").textContent =
+        applications.filter(a => a.status === "pending").length;
+
+    document.getElementById("reviewCount").textContent =
+        applications.filter(a => a.status === "under_review").length;
+
+    document.getElementById("approvedCount").textContent =
+        applications.filter(a => a.status === "approved").length;
+
+    document.getElementById("rejectedCount").textContent =
+        applications.filter(a => a.status === "rejected").length;
+}
+
+function updateProgrammeFilter() {
+    const select = document.getElementById("programmeFilter");
+    const previous = select.value;
+
+    const programmes = [...new Set(
+        applications.map(a => a.ayli_programme).filter(Boolean)
+    )];
+
+    select.innerHTML = '<option value="">All Programmes</option>';
+
+    programmes.forEach(programme => {
+        const option = document.createElement("option");
+        option.value = programme;
+        option.textContent = programme;
+        select.appendChild(option);
+    });
+
+    select.value = previous;
+}
+
+function renderApplications() {
+    const body = document.getElementById("applicationsBody");
+
+    const search = document.getElementById("searchInput").value.toLowerCase().trim();
+    const status = document.getElementById("statusFilter").value;
+    const programme = document.getElementById("programmeFilter").value;
+
+    const filtered = applications.filter(application => {
+        const matchesSearch =
+            (application.full_name || "").toLowerCase().includes(search) ||
+            (application.application_reference || "").toLowerCase().includes(search);
+
+        const matchesStatus = !status || application.status === status;
+        const matchesProgramme = !programme || application.ayli_programme === programme;
+
+        return matchesSearch && matchesStatus && matchesProgramme;
+    });
+
+    if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="7">No matching scholarship applications found.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = "";
+
+    filtered.forEach(application => {
+        const row = document.createElement("tr");
+
+        const values = [
+            application.application_reference,
+            application.full_name,
+            application.country_of_residence,
+            application.ayli_programme,
+            application.scholarship_type
+        ];
+
+        values.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value || "—";
+            row.appendChild(cell);
+        });
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "scholarship-status " + application.status;
+        badge.textContent = statusLabel(application.status);
+        statusCell.appendChild(badge);
+        row.appendChild(statusCell);
+
+        const actionCell = document.createElement("td");
+        const button = document.createElement("button");
+        button.className = "scholarship-button";
+        button.textContent = "View";
+        button.onclick = () => openApplication(application.id);
+        actionCell.appendChild(button);
+        row.appendChild(actionCell);
+
+        body.appendChild(row);
+    });
+}
+
+function detailItem(label, value, wide = false) {
+    return `
+        <div class="detail-item ${wide ? "detail-wide" : ""}">
+            <small>${escapeHTML(label)}</small>
+            <p>${escapeHTML(value || "Not provided")}</p>
+        </div>
+    `;
+}
+
+function openApplication(id) {
+    currentApplication = applications.find(a => a.id === id);
+
+    if (!currentApplication) return;
+
+    const a = currentApplication;
+
+    document.getElementById("applicantDetails").innerHTML =
+        detailItem("Application Reference", a.application_reference) +
+        detailItem("Full Name", a.full_name) +
+        detailItem("Date of Birth", a.date_of_birth) +
+        detailItem("Nationality", a.nationality) +
+        detailItem("Country of Residence", a.country_of_residence) +
+        detailItem("Email Address", a.email) +
+        detailItem("Phone Number", a.phone) +
+        detailItem("Highest Education", a.highest_education) +
+        detailItem("Institution", a.institution) +
+        detailItem("Educational Status", a.educational_status) +
+        detailItem("AYLI Programme", a.ayli_programme) +
+        detailItem("Scholarship Type", a.scholarship_type) +
+        detailItem("Leadership Experience", a.leadership_experience, true) +
+        detailItem("Purpose Statement", a.purpose_statement, true) +
+        detailItem("Financial Need", a.financial_need, true) +
+        detailItem("Declaration Accepted", a.declaration_accepted ? "Yes" : "No") +
+        detailItem("Date Submitted", a.created_at ? new Date(a.created_at).toLocaleString() : "");
+
+    document.getElementById("reviewStatus").value = a.status;
+    document.getElementById("reviewNotes").value = a.review_notes || "";
+    document.getElementById("reviewMessage").textContent = "";
+
+    document.getElementById("applicationModal").classList.add("show");
+}
+
+function closeModal() {
+    document.getElementById("applicationModal").classList.remove("show");
+    currentApplication = null;
+}
+
+async function saveReview() {
+    if (!currentApplication || !currentUser) return;
+
+    const button = document.getElementById("saveReviewButton");
+    const message = document.getElementById("reviewMessage");
+
+    const newStatus = document.getElementById("reviewStatus").value;
+    const notes = document.getElementById("reviewNotes").value.trim();
+
+    button.disabled = true;
+    message.textContent = "Saving review...";
+    message.style.color = "#526171";
+
+    const { data, error } = await db
+        .from("ceo_scholarship_applications")
+        .update({
+            status: newStatus,
+            review_notes: notes,
+            reviewed_by: currentUser.email,
+            reviewed_at: new Date().toISOString()
+        })
+        .eq("id", currentApplication.id)
+        .select()
+        .single();
+
+    button.disabled = false;
+
+    if (error) {
+        console.error("Review update error:", error);
+        message.textContent = "Unable to save: " + error.message;
+        message.style.color = "#b91c1c";
+        return;
+    }
+
+    message.textContent = "Review saved successfully.";
+    message.style.color = "#047857";
+
+    const index = applications.findIndex(a => a.id === data.id);
+    if (index !== -1) applications[index] = data;
+
+    currentApplication = data;
+
+    updateStatistics();
+    renderApplications();
+}
+
+document.getElementById("searchInput").addEventListener("input", renderApplications);
+document.getElementById("statusFilter").addEventListener("change", renderApplications);
+document.getElementById("programmeFilter").addEventListener("change", renderApplications);
+
+document.getElementById("applicationModal").addEventListener("click", function(event) {
+    if (event.target === this) closeModal();
+});
+
+document.addEventListener("DOMContentLoaded", initializePage);
+</script>
+
+</body>
+</html>
