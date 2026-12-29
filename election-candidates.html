@@ -512,7 +512,81 @@ async function loadCandidates() {
     }).join("");
 }
 
+
 async function reviewCandidate(candidateId, newStatus) {
+    // Retrieve the candidate's application.
+    const { data: candidate, error: candidateError } =
+        await electionClient
+            .from("election_candidates")
+            .select("id, student_id, party_id, election_id")
+            .eq("id", candidateId)
+            .eq("election_id", electionId)
+            .maybeSingle();
+
+    if (candidateError || !candidate) {
+        alert("Unable to verify this candidate's application.");
+        console.error(candidateError);
+        return;
+    }
+
+    // Check eligibility before approval.
+    if (newStatus === "approved") {
+
+        if (!candidate.party_id) {
+            alert(
+                "APPROVAL DENIED\n\n" +
+                "This student has no registered political party.\n" +
+                "Independent candidacy is not permitted."
+            );
+            return;
+        }
+
+        const { data: party, error: partyError } =
+            await electionClient
+                .from("election_parties")
+                .select("id, approval_status")
+                .eq("id", candidate.party_id)
+                .eq("election_id", electionId)
+                .maybeSingle();
+
+        if (partyError || !party) {
+            alert("Unable to verify the candidate's political party. Approval blocked.");
+            console.error(partyError);
+            return;
+        }
+
+        if (String(party.approval_status).toLowerCase() !== "approved") {
+            alert(
+                "APPROVAL DENIED\n\n" +
+                "The candidate's political party has not been approved."
+            );
+            return;
+        }
+
+        const { data: membership, error: membershipError } =
+            await electionClient
+                .from("election_party_members")
+                .select("id, membership_status")
+                .eq("election_id", electionId)
+                .eq("party_id", candidate.party_id)
+                .eq("student_id", candidate.student_id)
+                .maybeSingle();
+
+        if (membershipError || !membership) {
+            alert("Unable to verify active party membership. Approval blocked.");
+            console.error(membershipError);
+            return;
+        }
+
+        if (String(membership.membership_status).toLowerCase() !== "active") {
+            alert(
+                "APPROVAL DENIED\n\n" +
+                "The student is not an active member of the approved party."
+            );
+            return;
+        }
+    }
+
     let notes = "";
 
     if (newStatus === "rejected") {
@@ -524,8 +598,10 @@ async function reviewCandidate(candidateId, newStatus) {
             alert("A rejection reason is required.");
             return;
         }
+
     } else if (newStatus === "approved") {
         notes = prompt("Enter optional review notes:") || "";
+
     } else {
         notes = prompt("Why are you returning this application to pending?");
 
@@ -544,7 +620,7 @@ async function reviewCandidate(candidateId, newStatus) {
 
     if (!confirmed) return;
 
-    const { error } = await electionClient
+    const { data: updatedCandidate, error } = await electionClient
         .from("election_candidates")
         .update({
             approval_status: newStatus,
@@ -553,7 +629,9 @@ async function reviewCandidate(candidateId, newStatus) {
             reviewed_at: new Date().toISOString()
         })
         .eq("id", candidateId)
-        .eq("election_id", electionId);
+        .eq("election_id", electionId)
+        .select("id, approval_status")
+        .maybeSingle();
 
     if (error) {
         console.error(error);
@@ -561,10 +639,19 @@ async function reviewCandidate(candidateId, newStatus) {
         return;
     }
 
-    showMessage("Candidate application status updated successfully.", "success");
+    if (!updatedCandidate) {
+        showMessage("No candidate record was updated. Please check permissions.", "error");
+        return;
+    }
+
+    showMessage(
+        "Candidate application status updated successfully.",
+        "success"
+    );
 
     await loadCandidates();
 }
+
 
 async function initializePage() {
     if (!electionId) {
