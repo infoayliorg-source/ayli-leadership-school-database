@@ -2,670 +2,701 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AYLI Election Administration</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AYLI Election Administration</title>
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: Arial, sans-serif;
-        }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-        body {
-            background: #f4f6f9;
-            color: #263238;
-        }
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
 
-        /* SIDEBAR */
-        .sidebar {
-            width: 250px;
-            height: 100vh;
-            background: #102b46;
-            color: white;
-            position: fixed;
-            left: 0;
-            top: 0;
-            padding: 25px 15px;
-            overflow-y: auto;
-        }
+body {
+    background: #f4f6f9;
+    color: #263238;
+}
 
-        .brand {
-            text-align: center;
-            padding-bottom: 30px;
-            border-bottom: 1px solid #ffffff30;
-        }
+.sidebar {
+    width: 250px;
+    height: 100vh;
+    background: #102b46;
+    color: white;
+    position: fixed;
+    left: 0;
+    top: 0;
+    padding: 25px 15px;
+    overflow-y: auto;
+}
 
-        .brand h2 {
-            color: #f4c542;
-            font-size: 23px;
-        }
+.brand {
+    text-align: center;
+    padding-bottom: 30px;
+    border-bottom: 1px solid #ffffff30;
+}
 
-        .brand p {
-            font-size: 12px;
-            margin-top: 8px;
-            color: #dce6ef;
-        }
+.brand h2 {
+    color: #f4c542;
+    font-size: 23px;
+}
 
-        .sidebar nav {
-            margin-top: 30px;
-        }
+.brand p {
+    font-size: 12px;
+    margin-top: 8px;
+    color: #dce6ef;
+}
 
-        .sidebar nav a {
-            display: block;
-            padding: 14px;
-            margin-bottom: 8px;
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-size: 14px;
-            transition: 0.2s;
-        }
+.sidebar nav {
+    margin-top: 30px;
+}
 
-        .sidebar nav a:hover,
-        .sidebar nav a.active {
-            background: #1c527d;
-            color: #f4c542;
-        }
+.sidebar nav a {
+    display: block;
+    padding: 14px;
+    margin-bottom: 8px;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: 0.2s;
+}
 
-        /* MAIN CONTENT */
-        .main {
-            margin-left: 250px;
-            padding: 30px;
-            min-height: 100vh;
-        }
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background: #1c527d;
+    color: #f4c542;
+}
 
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
+.main {
+    margin-left: 250px;
+    padding: 30px;
+    min-height: 100vh;
+}
 
-        .topbar h1 {
-            color: #102b46;
-            font-size: 25px;
-        }
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
 
-        .admin-label {
-            background: white;
-            padding: 12px 18px;
-            border-radius: 8px;
-            font-size: 13px;
-            box-shadow: 0 2px 8px #00000008;
-        }
+.topbar h1 {
+    color: #102b46;
+    font-size: 25px;
+}
 
-        /* WELCOME */
-        .welcome {
-            background: #102b46;
-            color: white;
-            padding: 25px;
-            border-radius: 10px;
-            margin-bottom: 25px;
-        }
+.admin-label {
+    background: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: 0 2px 8px #00000008;
+}
 
-        .welcome h2 {
-            color: #f4c542;
-            margin-bottom: 10px;
-        }
+.welcome {
+    background: #102b46;
+    color: white;
+    padding: 25px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
 
-        .welcome p {
-            font-size: 14px;
-            line-height: 1.6;
-        }
+.welcome h2 {
+    color: #f4c542;
+    margin-bottom: 10px;
+}
 
-        /* STATISTICS */
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 18px;
-            margin-bottom: 30px;
-        }
+.welcome p {
+    font-size: 14px;
+    line-height: 1.6;
+}
 
-        .stat-card {
-            background: white;
-            padding: 22px;
-            border-radius: 9px;
-            border-left: 4px solid #f4c542;
-            box-shadow: 0 2px 8px #00000008;
-        }
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 30px;
+}
 
-        .stat-card p {
-            color: #687786;
-            font-size: 13px;
-            margin-bottom: 12px;
-        }
+.stat-card {
+    background: white;
+    padding: 22px;
+    border-radius: 9px;
+    border-left: 4px solid #f4c542;
+    box-shadow: 0 2px 8px #00000008;
+}
 
-        .stat-card h2 {
-            color: #102b46;
-            font-size: 28px;
-        }
+.stat-card p {
+    color: #687786;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
 
-        /* GENERAL SECTIONS */
-        .section {
-            background: white;
-            padding: 25px;
-            border-radius: 9px;
-            margin-bottom: 25px;
-            box-shadow: 0 2px 8px #00000008;
-        }
+.stat-card h2 {
+    color: #102b46;
+    font-size: 28px;
+}
 
-        .section h2 {
-            color: #102b46;
-            margin-bottom: 20px;
-            font-size: 20px;
-        }
+.section {
+    background: white;
+    padding: 25px;
+    border-radius: 9px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 8px #00000008;
+}
 
-        /* CREATE ELECTION FORM */
-        #create-election {
-            border-top: 4px solid #f4c542;
-        }
+.section h2 {
+    color: #102b46;
+    margin-bottom: 20px;
+    font-size: 20px;
+}
 
-        #createElectionForm {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 20px 24px;
-        }
+#create-election {
+    border-top: 4px solid #f4c542;
+}
 
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-            min-width: 0;
-        }
+#createElectionForm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+}
 
-        .form-group label {
-            color: #26364d;
-            font-size: 14px;
-            font-weight: 600;
-        }
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+}
 
-        .form-group input,
-        .form-group select,
-        .form-group textarea {
-            width: 100%;
-            padding: 13px 14px;
-            border: 1px solid #d5dce6;
-            border-radius: 7px;
-            background: #f9fafc;
-            color: #26364d;
-            font-size: 14px;
-            outline: none;
-        }
+.form-group label {
+    color: #26364d;
+    font-size: 14px;
+    font-weight: 600;
+}
 
-        .form-group textarea {
-            min-height: 115px;
-            resize: vertical;
-        }
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #d5dce6;
+    border-radius: 7px;
+    background: #f9fafc;
+    color: #26364d;
+    font-size: 14px;
+    outline: none;
+}
 
-        .form-group input:focus,
-        .form-group select:focus,
-        .form-group textarea:focus {
-            border-color: #d5a42b;
-            box-shadow: 0 0 0 3px #f4c54225;
-            background: white;
-        }
+.form-group textarea {
+    min-height: 115px;
+    resize: vertical;
+}
 
-        .form-help {
-            color: #778391;
-            font-size: 12px;
-            line-height: 1.5;
-        }
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #d5a42b;
+    box-shadow: 0 0 0 3px #f4c54225;
+    background: white;
+}
 
-        .form-button-area {
-            grid-column: 1 / -1;
-            margin-top: 5px;
-        }
+.form-help {
+    color: #778391;
+    font-size: 12px;
+    line-height: 1.5;
+}
 
-        .create-button {
-            background: #102b46;
-            color: white;
-            border: none;
-            padding: 14px 25px;
-            border-radius: 7px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
+.form-button-area {
+    grid-column: 1 / -1;
+    margin-top: 5px;
+}
 
-        .create-button:hover {
-            background: #f4c542;
-            color: #102b46;
-        }
+.create-button {
+    background: #102b46;
+    color: white;
+    border: none;
+    padding: 14px 25px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
 
-        #electionMessage {
-            margin-top: 12px;
-            font-size: 13px;
-            line-height: 1.5;
-        }
+.create-button:hover {
+    background: #f4c542;
+    color: #102b46;
+}
 
-        /* QUICK ACTION CARDS */
-        .quick-actions {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 15px;
-        }
+.create-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
-        .action-card {
-            border: 1px solid #e2e8ef;
-            padding: 20px;
-            border-radius: 8px;
-            transition: 0.2s;
-        }
+#electionMessage {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
 
-        .action-card:hover {
-            border-color: #d5a42b;
-            box-shadow: 0 3px 12px #0000000c;
-        }
+.quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
 
-        .action-card h3 {
-            color: #102b46;
-            font-size: 15px;
-            margin-bottom: 8px;
-        }
+.action-card {
+    border: 1px solid #e2e8ef;
+    padding: 20px;
+    border-radius: 8px;
+    transition: 0.2s;
+}
 
-        .action-card p {
-            color: #687786;
-            font-size: 13px;
-            line-height: 1.5;
-        }
+.action-card:hover {
+    border-color: #d5a42b;
+    box-shadow: 0 3px 12px #0000000c;
+}
 
-        .status {
-            display: inline-block;
-            background: #fff4d6;
-            color: #8a6500;
-            padding: 6px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            margin-top: 12px;
-        }
+.action-card h3 {
+    color: #102b46;
+    font-size: 15px;
+    margin-bottom: 8px;
+}
 
-        /* RESPONSIVE DESIGN */
-        @media (max-width: 1100px) {
-            .stats {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+.action-card p {
+    color: #687786;
+    font-size: 13px;
+    line-height: 1.5;
+}
 
-            .quick-actions {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
+.status {
+    display: inline-block;
+    background: #fff4d6;
+    color: #8a6500;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    margin-top: 12px;
+}
 
-        @media (max-width: 900px) {
-            .sidebar {
-                width: 200px;
-            }
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
 
-            .main {
-                margin-left: 200px;
-                padding: 22px;
-            }
-        }
+th {
+    padding: 13px;
+    text-align: left;
+    background: #102b46;
+    color: white;
+    font-size: 13px;
+}
 
-        @media (max-width: 650px) {
-            .sidebar {
-                position: relative;
-                width: 100%;
-                height: auto;
-            }
+td {
+    padding: 13px;
+    border-bottom: 1px solid #e2e8ef;
+    font-size: 13px;
+}
 
-            .sidebar nav {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 5px;
-            }
+.manage-button {
+    background: #102b46;
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+}
 
-            .sidebar nav a {
-                margin-bottom: 0;
-                padding: 11px;
-                font-size: 12px;
-            }
+.manage-button:hover {
+    background: #f4c542;
+    color: #102b46;
+}
 
-            .main {
-                margin-left: 0;
-                padding: 16px;
-            }
+.table-wrapper {
+    overflow-x: auto;
+}
 
-            .topbar h1 {
-                font-size: 21px;
-            }
+@media (max-width: 1100px) {
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-            .stats,
-            .quick-actions,
-            #createElectionForm {
-                grid-template-columns: 1fr;
-            }
+    .quick-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
 
-            .section {
-                padding: 18px;
-            }
-        }
-    </style>
+@media (max-width: 900px) {
+    .sidebar {
+        width: 200px;
+    }
+
+    .main {
+        margin-left: 200px;
+        padding: 22px;
+    }
+}
+
+@media (max-width: 650px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    .sidebar nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+    }
+
+    .sidebar nav a {
+        margin-bottom: 0;
+        padding: 11px;
+        font-size: 12px;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 16px;
+    }
+
+    .topbar h1 {
+        font-size: 21px;
+    }
+
+    .stats,
+    .quick-actions,
+    #createElectionForm {
+        grid-template-columns: 1fr;
+    }
+
+    .section {
+        padding: 18px;
+    }
+}
+</style>
 </head>
 
 <body>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+<!-- SIDEBAR -->
+<aside class="sidebar">
 
-        <div class="brand">
-            <h2>AYLI</h2>
-            <p>ONLINE ELECTION SYSTEM</p>
-        </div>
-
-        <nav>
-            <a href="#" class="active">Dashboard</a>
-            <a href="#elections">Manage Elections</a>
-            <a href="election-management.html?id=1">Electoral Positions</a>
-            <a href="election-parties.html?id=1">Political Parties</a>
-            <a href="election-candidates.html?id=1">Candidates</a>
-            <a href="election-results.html?id=1">Election Results</a>
-            <a href="index.html">Main Admin System</a>
-        </nav>
-
-    </aside>
-
-    <!-- MAIN CONTENT -->
-    <main class="main">
-
-        <div class="topbar">
-            <h1>Election Administration</h1>
-
-            <div class="admin-label">
-                AYLI Administrator
-            </div>
-        </div>
-
-        <!-- WELCOME -->
-        <section class="welcome">
-            <h2>Welcome to AYLI Elections</h2>
-
-            <p>
-                Manage cohort elections, electoral positions,
-                political parties, candidates, voting activities
-                and election results through the AYLI Online
-                Student Election System.
-            </p>
-        </section>
-
-        <!-- STATISTICS -->
-        <section class="stats">
-
-            <div class="stat-card">
-                <p>Total Elections</p>
-                <h2>0</h2>
-            </div>
-
-            <div class="stat-card">
-                <p>Registered Candidates</p>
-                <h2>0</h2>
-            </div>
-
-            <div class="stat-card">
-                <p>Political Parties</p>
-                <h2>0</h2>
-            </div>
-
-            <div class="stat-card">
-                <p>Eligible Voters</p>
-                <h2>0</h2>
-            </div>
-
-        </section>
-
-        <!-- CREATE ELECTION -->
-        <section class="section" id="create-election">
-
-            <h2>Create New Election</h2>
-
-            <p class="form-help" style="margin-bottom: 22px;">
-                Set up a student election for an AYLI cohort.
-                Complete the information below.
-            </p>
-
-            <form id="createElectionForm">
-
-                <div class="form-group">
-                    <label for="electionTitle">
-                        Election Title
-                    </label>
-
-                    <input
-                        type="text"
-                        id="electionTitle"
-                        placeholder="e.g. AYLI Cohort 13 Student Government Election"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="electionCohort">
-                        Select Cohort
-                    </label>
-
-                    <select id="electionCohort" required>
-                        <option value="">Select Cohort</option>
-                        <option value="Cohort 12">Cohort 12</option>
-                        <option value="Cohort 13">Cohort 13</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="electionType">
-                        Voting Method
-                    </label>
-
-                    <select id="electionType" required>
-                        <option value="both">
-                            Individual and Party Voting
-                        </option>
-
-                        <option value="individual">
-                            Individual Voting Only
-                        </option>
-
-                        <option value="party">
-                            Party Voting Only
-                        </option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="electionDescription">
-                        Election Description
-                    </label>
-
-                    <textarea
-                        id="electionDescription"
-                        placeholder="Enter election description"
-                        rows="4"
-                    ></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="electionStart">
-                        Election Opening Date and Time
-                    </label>
-
-                    <input
-                        type="datetime-local"
-                        id="electionStart"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="electionEnd">
-                        Election Closing Date and Time
-                    </label>
-
-                    <input
-                        type="datetime-local"
-                        id="electionEnd"
-                        required
-                    >
-                </div>
-
-                <div class="form-button-area">
-                    <button
-                        type="submit"
-                        class="create-button"
-                    >
-                        Create Election
-                    </button>
-
-                    <p id="electionMessage"></p>
-                </div>
-
-            </form>
-
-        </section>
-
-        
-<!-- SAVED ELECTIONS -->
-<section class="section" id="saved-elections">
-
-    <h2>Saved Elections</h2>
-
-    <p class="form-help" style="margin-bottom: 20px;">
-        View all elections created in the AYLI Election Administration System.
-    </p>
-
-    <div style="overflow-x:auto;">
-
-        <table style="width:100%; border-collapse:collapse; min-width:750px;">
-
-            <thead>
-                <tr style="background:#102b46; color:white;">
-                    <th style="padding:13px; text-align:left;">Election Title</th>
-                    <th style="padding:13px; text-align:left;">Cohort</th>
-                    <th style="padding:13px; text-align:left;">Voting Method</th>
-                    <th style="padding:13px; text-align:left;">Opening Date</th>
-                    <th style="padding:13px; text-align:left;">Closing Date</th>
-                    <th style="padding:13px; text-align:left;">Status</th>
-                    <th style="padding:13px; text-align:left;">Actions</th>
-                </tr>
-            </thead>
-
-            <tbody id="electionsTableBody">
-                <tr>
-                    <td colspan="6" style="padding:20px; text-align:center; color:#687786;">
-                        Elections will appear here.
-                    </td>
-                </tr>
-            </tbody>
-
-        </table>
-
+    <div class="brand">
+        <h2>AYLI</h2>
+        <p>ONLINE ELECTION SYSTEM</p>
     </div>
 
-    <p id="electionsLoadingMessage"
-       style="margin-top:15px; font-size:13px; color:#687786;">
-    </p>
+    <nav>
+        <a href="#" class="active">Dashboard</a>
+        <a href="#saved-elections">Manage Elections</a>
+        <a href="election-management.html">Electoral Positions</a>
+        <a href="election-parties.html">Political Parties</a>
+        <a href="election-candidates.html">Candidates</a>
+        <a href="election-results.html">Election Results</a>
+        <a href="index.html">Main Admin System</a>
+    </nav>
 
-</section>
-<!-- END SAVED ELECTIONS -->
+</aside>
 
-        <!-- ELECTION MANAGEMENT -->
-        <section class="section" id="elections">
+<!-- MAIN CONTENT -->
+<main class="main">
 
-            <h2>Election Management</h2>
+    <div class="topbar">
+        <h1>Election Administration</h1>
 
-            <div class="quick-actions">
+        <div class="admin-label">
+            AYLI Administrator
+        </div>
+    </div>
 
-                <div class="action-card">
-                    <h3>Create Election</h3>
-                    <p>
-                        Create and configure an election
-                        for a specific AYLI cohort.
-                    </p>
-                    <span class="status">Coming next</span>
-                </div>
+    <!-- WELCOME -->
+    <section class="welcome">
+        <h2>Welcome to AYLI Elections</h2>
 
-                <div class="action-card" id="positions">
-                    <h3>Electoral Positions</h3>
-                    <p>
-                        Configure the leadership positions
-                        students will contest.
-                    </p>
-                    <span class="status">Coming next</span>
-                </div>
+        <p>
+            Manage cohort elections, electoral positions,
+            political parties, candidates, voting activities
+            and election results through the AYLI Online
+            Student Election System.
+        </p>
+    </section>
 
-                <div class="action-card" id="parties">
-                    <h3>Political Parties</h3>
-                    <p>
-                        Register parties, abbreviations,
-                        logos and manifestos.
-                    </p>
-                    <span class="status">Coming next</span>
-                </div>
+    <!-- STATISTICS -->
+    <section class="stats">
 
-                <div class="action-card" id="candidates">
-                    <h3>Candidate Management</h3>
-                    <p>
-                        Register candidates, upload photos
-                        and approve applications.
-                    </p>
-                    <span class="status">Coming next</span>
-                </div>
+        <div class="stat-card">
+            <p>Total Elections</p>
+            <h2 id="totalElections">0</h2>
+        </div>
 
-                <div class="action-card">
-                    <h3>Voter Management</h3>
-                    <p>
-                        Manage eligible students according
-                        to their cohort.
-                    </p>
-                    <span class="status">Coming next</span>
-                </div>
+        <div class="stat-card">
+            <p>Registered Candidates</p>
+            <h2>0</h2>
+        </div>
 
-                <div class="action-card" id="results">
-                    <h3>Election Results</h3>
-                    <p>
-                        Monitor voting and publish
-                        approved election results.
-                    </p>
-                    <span class="status">Coming next</span>
-                </div>
+        <div class="stat-card">
+            <p>Political Parties</p>
+            <h2>0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Eligible Voters</p>
+            <h2>0</h2>
+        </div>
+
+    </section>
+
+    <!-- CREATE ELECTION -->
+    <section class="section" id="create-election">
+
+        <h2>Create New Election</h2>
+
+        <p class="form-help" style="margin-bottom:22px;">
+            Set up a student election for an AYLI cohort.
+            Complete the information below.
+        </p>
+
+        <form id="createElectionForm">
+
+            <div class="form-group">
+                <label for="electionTitle">Election Title</label>
+
+                <input
+                    type="text"
+                    id="electionTitle"
+                    placeholder="e.g. AYLI Cohort 13 Student Government Election"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="electionCohort">Select Cohort</label>
+
+                <select id="electionCohort" required>
+                    <option value="">Select Cohort</option>
+                    <option value="Cohort 12">Cohort 12</option>
+                    <option value="Cohort 13">Cohort 13</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="electionType">Voting Method</label>
+
+                <select id="electionType" required>
+                    <option value="individual">Individual Voting Only</option>
+                    <option value="both">Individual and Party Voting</option>
+                    <option value="party">Party Voting Only</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="electionDescription">Election Description</label>
+
+                <textarea
+                    id="electionDescription"
+                    placeholder="Enter election description"
+                    rows="4"
+                ></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="electionStart">
+                    Election Opening Date and Time
+                </label>
+
+                <input
+                    type="datetime-local"
+                    id="electionStart"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="electionEnd">
+                    Election Closing Date and Time
+                </label>
+
+                <input
+                    type="datetime-local"
+                    id="electionEnd"
+                    required
+                >
+            </div>
+
+            <div class="form-button-area">
+
+                <button
+                    type="submit"
+                    class="create-button"
+                    id="createElectionButton"
+                >
+                    Create Election
+                </button>
+
+                <p id="electionMessage" aria-live="polite"></p>
 
             </div>
 
-        </section>
+        </form>
 
-        <!-- RECENT ACTIVITIES -->
-        <section class="section">
+    </section>
 
-            <h2>Recent Election Activities</h2>
+    <!-- SAVED ELECTIONS -->
+    <section class="section" id="saved-elections">
 
-            <p style="color:#687786; font-size:14px;">
-                No election activities have been recorded yet.
-            </p>
+        <h2>Saved Elections</h2>
 
-        </section>
+        <p class="form-help" style="margin-bottom:20px;">
+            View all elections created in the AYLI Election Administration System.
+        </p>
 
-    </main>
+        <div class="table-wrapper">
 
-   
-<!-- SUPABASE CONNECTION -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+            <table>
 
+                <thead>
+                    <tr>
+                        <th>Election Title</th>
+                        <th>Cohort</th>
+                        <th>Voting Method</th>
+                        <th>Opening Date</th>
+                        <th>Closing Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
+                <tbody id="electionsTableBody">
+                    <tr>
+                        <td colspan="7" style="text-align:center;">
+                            Loading elections...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p
+            id="electionsLoadingMessage"
+            style="margin-top:15px;font-size:13px;color:#687786;"
+        ></p>
+
+    </section>
+
+    <!-- ELECTION MANAGEMENT -->
+    <section class="section" id="elections">
+
+        <h2>Election Management</h2>
+
+        <div class="quick-actions">
+
+            <div class="action-card">
+                <h3>Create Election</h3>
+                <p>
+                    Create and configure an election for a specific AYLI cohort.
+                </p>
+                <span class="status">Available above</span>
+            </div>
+
+            <div class="action-card">
+                <h3>Electoral Positions</h3>
+                <p>
+                    Configure the leadership positions students will contest.
+                </p>
+                <span class="status">Manage through election</span>
+            </div>
+
+            <div class="action-card">
+                <h3>Political Parties</h3>
+                <p>
+                    Register parties, abbreviations, logos and manifestos.
+                </p>
+                <span class="status">Manage through election</span>
+            </div>
+
+            <div class="action-card">
+                <h3>Candidate Management</h3>
+                <p>
+                    Register candidates, upload photos and approve applications.
+                </p>
+                <span class="status">Manage through election</span>
+            </div>
+
+            <div class="action-card">
+                <h3>Voter Management</h3>
+                <p>
+                    Manage eligible students according to their cohort.
+                </p>
+                <span class="status">Election system</span>
+            </div>
+
+            <div class="action-card">
+                <h3>Election Results</h3>
+                <p>
+                    Monitor voting and publish approved election results.
+                </p>
+                <span class="status">Manage through election</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- RECENT ACTIVITIES -->
+    <section class="section">
+
+        <h2>Recent Election Activities</h2>
+
+        <p style="color:#687786;font-size:14px;">
+            No election activities have been recorded yet.
+        </p>
+
+    </section>
+
+</main>
 
 <script>
-    const electionSupabaseClient = supabase.createClient(
-        "https://jutxahzlecbbphgxlouy.supabase.co",
-        "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk"
-    );
+// =======================================
+// SUPABASE CONNECTION
+// =======================================
 
-    async function checkElectionAdministrator() {
-        const { data: { session }, error: sessionError } =
-            await electionSupabaseClient.auth.getSession();
+const electionSupabaseClient = supabase.createClient(
+    "https://jutxahzlecbbphgxlouy.supabase.co",
+    "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk"
+);
 
-        if (sessionError || !session) {
+let isElectionAdmin = false;
+
+
+// =======================================
+// CHECK ADMINISTRATOR ACCESS
+// =======================================
+
+async function checkElectionAdministrator() {
+
+    try {
+
+        const {
+            data: { session },
+            error: sessionError
+        } = await electionSupabaseClient.auth.getSession();
+
+        if (sessionError) {
+            throw sessionError;
+        }
+
+        if (!session) {
             window.location.href = "login.html";
             return false;
         }
@@ -676,111 +707,294 @@
             .eq("user_id", session.user.id)
             .maybeSingle();
 
-        if (error || !admin || admin.is_active !== true) {
+        if (error) {
+            throw error;
+        }
+
+        if (!admin || admin.is_active !== true) {
+
             document.body.innerHTML = `
-                <div style="text-align:center; padding:60px 20px;">
+                <div style="text-align:center;padding:60px 20px;">
                     <h2>Access Denied</h2>
                     <p>You are not authorized to manage AYLI elections.</p>
                     <a href="index.html">Return to Main Dashboard</a>
                 </div>
             `;
+
             return false;
         }
 
+        isElectionAdmin = true;
         return true;
+
+    } catch (error) {
+
+        console.error("Administrator verification error:", error);
+
+        alert("Unable to verify administrator access: " + error.message);
+
+        return false;
+    }
+}
+
+
+// =======================================
+// CREATE NEW ELECTION
+// =======================================
+
+const createElectionForm =
+    document.getElementById("createElectionForm");
+
+createElectionForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const message = document.getElementById("electionMessage");
+
+    const submitButton =
+        document.getElementById("createElectionButton");
+
+    if (!isElectionAdmin) {
+
+        message.style.color = "#c0392b";
+        message.textContent =
+            "Administrator access has not been verified. Please log in again.";
+
+        return;
     }
 
-    
-    // LOAD SAVED ELECTIONS
-    async function loadSavedElections() {
-        const tableBody = document.getElementById("electionsTableBody");
-        const loadingMessage = document.getElementById("electionsLoadingMessage");
+    const title =
+        document.getElementById("electionTitle").value.trim();
 
-        loadingMessage.textContent = "Loading elections...";
+    const cohort =
+        document.getElementById("electionCohort").value;
 
-        const { data: elections, error } = await electionSupabaseClient
+    const electionType =
+        document.getElementById("electionType").value;
+
+    const description =
+        document.getElementById("electionDescription").value.trim();
+
+    const startValue =
+        document.getElementById("electionStart").value;
+
+    const endValue =
+        document.getElementById("electionEnd").value;
+
+    if (!title || !cohort || !electionType || !startValue || !endValue) {
+
+        message.style.color = "#c0392b";
+        message.textContent = "Please complete all required fields.";
+
+        return;
+    }
+
+    const startDate = new Date(startValue);
+    const endDate = new Date(endValue);
+
+    if (
+        Number.isNaN(startDate.getTime()) ||
+        Number.isNaN(endDate.getTime())
+    ) {
+
+        message.style.color = "#c0392b";
+        message.textContent = "Please enter valid dates and times.";
+
+        return;
+    }
+
+    if (endDate <= startDate) {
+
+        message.style.color = "#c0392b";
+        message.textContent =
+            "The closing date and time must be after the opening date and time.";
+
+        return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating Election...";
+
+    message.style.color = "#687786";
+    message.textContent = "Saving election. Please wait...";
+
+    try {
+
+        const { data: election, error } = await electionSupabaseClient
             .from("elections")
-            .select("id, title, cohort, election_type, start_at, end_at, status, created_at")
-            .order("created_at", { ascending: false });
+            .insert({
+                title: title,
+                cohort: cohort,
+                eligible_cohort: cohort,
+                description: description || null,
+                election_type: electionType,
+                start_at: startDate.toISOString(),
+                end_at: endDate.toISOString(),
+                status: "scheduled"
+            })
+            .select("id, title")
+            .single();
 
         if (error) {
-            console.error("Error loading elections:", error);
-            loadingMessage.textContent = "Unable to load elections: " + error.message;
-            return;
+            throw error;
         }
 
-        tableBody.innerHTML = "";
+        message.style.color = "#16803c";
 
-        if (!elections || elections.length === 0) {
-            tableBody.innerHTML = `
-                <tr>
-                    <td colspan="7" style="padding:20px; text-align:center;">
-                        No elections have been created yet.
-                    </td>
-                </tr>
-            `;
-            loadingMessage.textContent = "";
-            return;
-        }
+        message.textContent =
+            "Election created successfully! Election ID: " +
+            election.id;
 
-        const votingMethods = {
-            individual: "Individual Voting",
-            party: "Party Voting",
-            both: "Individual and Party Voting"
-        };
+        createElectionForm.reset();
 
-        elections.forEach(function(election) {
-            const row = document.createElement("tr");
+        await loadSavedElections();
 
-            const values = [
-                election.title,
-                election.cohort,
-                votingMethods[election.election_type] || election.election_type,
-                new Date(election.start_at).toLocaleString(),
-                new Date(election.end_at).toLocaleString(),
-                election.status.toUpperCase()
-            ];
+    } catch (error) {
 
-            values.forEach(function(value) {
-                const cell = document.createElement("td");
-                cell.style.padding = "13px";
-                cell.style.borderBottom = "1px solid #e2e8ef";
-                cell.style.fontSize = "13px";
-                cell.textContent = value;
-                row.appendChild(cell);
-            });
+        console.error("Election creation error:", error);
 
-            // ACTIONS COLUMN
-            const actionCell = document.createElement("td");
-            actionCell.style.padding = "13px";
-            actionCell.style.borderBottom = "1px solid #e2e8ef";
+        message.style.color = "#c0392b";
 
-            const manageButton = document.createElement("button");
-            manageButton.textContent = "Manage";
-            manageButton.style.background = "#102b46";
-            manageButton.style.color = "#ffffff";
-            manageButton.style.border = "none";
-            manageButton.style.padding = "9px 16px";
-            manageButton.style.borderRadius = "5px";
-            manageButton.style.cursor = "pointer";
+        message.textContent =
+            "Election was not created: " + error.message;
 
-            manageButton.addEventListener("click", function() {
-                window.location.href =
-                    "election-management.html?id=" + encodeURIComponent(election.id);
-            });
+    } finally {
 
-            actionCell.appendChild(manageButton);
-            row.appendChild(actionCell);
-            tableBody.appendChild(row);
-        });
+        submitButton.disabled = false;
+        submitButton.textContent = "Create Election";
 
-        loadingMessage.textContent = elections.length + " election(s) found.";
     }
 
-   checkElectionAdministrator();
-loadSavedElections();
-</script>
+});
 
+
+// =======================================
+// LOAD SAVED ELECTIONS
+// =======================================
+
+async function loadSavedElections() {
+
+    const tableBody =
+        document.getElementById("electionsTableBody");
+
+    const loadingMessage =
+        document.getElementById("electionsLoadingMessage");
+
+    loadingMessage.textContent = "Loading elections...";
+
+    const { data: elections, error } = await electionSupabaseClient
+        .from("elections")
+        .select(
+            "id, title, cohort, election_type, start_at, end_at, status, created_at"
+        )
+        .order("created_at", { ascending: false });
+
+    if (error) {
+
+        console.error("Error loading elections:", error);
+
+        loadingMessage.textContent =
+            "Unable to load elections: " + error.message;
+
+        return;
+    }
+
+    tableBody.innerHTML = "";
+
+    document.getElementById("totalElections").textContent =
+        elections ? elections.length : 0;
+
+    if (!elections || elections.length === 0) {
+
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="7" style="padding:20px;text-align:center;">
+                    No elections have been created yet.
+                </td>
+            </tr>
+        `;
+
+        loadingMessage.textContent = "";
+        return;
+    }
+
+    const votingMethods = {
+        individual: "Individual Voting",
+        party: "Party Voting",
+        both: "Individual and Party Voting"
+    };
+
+    elections.forEach(function(election) {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            election.title,
+            election.cohort,
+            votingMethods[election.election_type] ||
+                election.election_type,
+            new Date(election.start_at).toLocaleString(),
+            new Date(election.end_at).toLocaleString(),
+            (election.status || "").toUpperCase()
+        ];
+
+        values.forEach(function(value) {
+
+            const cell = document.createElement("td");
+
+            cell.textContent = value;
+
+            row.appendChild(cell);
+
+        });
+
+        const actionCell = document.createElement("td");
+
+        const manageButton = document.createElement("button");
+
+        manageButton.textContent = "Manage";
+        manageButton.className = "manage-button";
+
+        manageButton.addEventListener("click", function() {
+
+            window.location.href =
+                "election-management.html?id=" +
+                encodeURIComponent(election.id);
+
+        });
+
+        actionCell.appendChild(manageButton);
+        row.appendChild(actionCell);
+
+        tableBody.appendChild(row);
+
+    });
+
+    loadingMessage.textContent =
+        elections.length + " election(s) found.";
+
+}
+
+
+// =======================================
+// INITIALIZE DASHBOARD
+// =======================================
+
+async function initializeElectionDashboard() {
+
+    const authorized = await checkElectionAdministrator();
+
+    if (!authorized) {
+        return;
+    }
+
+    await loadSavedElections();
+
+}
+
+initializeElectionDashboard();
+
+</script>
 
 </body>
 </html>
