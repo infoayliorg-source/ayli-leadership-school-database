@@ -170,13 +170,8 @@ body {
   gap: 13px;
 }
 
-.form-group {
-  margin-bottom: 13px;
-}
-
-.form-group.full {
-  grid-column: 1 / -1;
-}
+.form-group { margin-bottom: 13px; }
+.form-group.full { grid-column: 1 / -1; }
 
 label {
   display: block;
@@ -218,11 +213,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .btn:hover { background: var(--ayli-dark); }
-
-.btn:disabled {
-  opacity: .55;
-  cursor: not-allowed;
-}
+.btn:disabled { opacity: .55; cursor: not-allowed; }
 
 .btn-gold {
   background: var(--ayli-gold);
@@ -302,9 +293,7 @@ input:focus, select:focus, textarea:focus {
   margin-bottom: 10px;
 }
 
-.application-item strong {
-  color: var(--ayli-blue);
-}
+.application-item strong { color: var(--ayli-blue); }
 
 .empty-state {
   background: white;
@@ -369,9 +358,7 @@ input:focus, select:focus, textarea:focus {
   margin-top: 10px;
 }
 
-.vote-candidate.selectable {
-  cursor: pointer;
-}
+.vote-candidate.selectable { cursor: pointer; }
 
 .vote-candidate.selectable:hover {
   border-color: var(--ayli-blue);
@@ -495,9 +482,6 @@ hr {
 const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
 
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_KEY);
-
 const storedAyliId = localStorage.getItem("ayliCurrentStudentId");
 const storedPassword = localStorage.getItem("ayliStudentPassword");
 
@@ -593,14 +577,6 @@ function formatDate(value) {
   }) + " (Liberia time)";
 }
 
-function showGlobalError(message) {
-  showMessage(
-    document.getElementById("globalMessage"),
-    message,
-    "error"
-  );
-}
-
 // ================================================
 // EDGE FUNCTION REQUEST
 // ================================================
@@ -619,7 +595,17 @@ async function callFunction(functionName, payload) {
     }
   );
 
-  const result = await response.json().catch(() => ({}));
+  const responseText = await response.text();
+
+  let result = {};
+
+  try {
+    result = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    result = {
+      error: responseText || "The server returned an unreadable response."
+    };
+  }
 
   if (!response.ok) {
     throw new Error(
@@ -695,8 +681,6 @@ function getCandidatesForPosition(electionId, positionId) {
 // ================================================
 
 function electionIsOpen(election) {
-  const now = Date.now();
-
   if (String(election.status || "").toLowerCase() !== "open") {
     return false;
   }
@@ -709,21 +693,17 @@ function electionIsOpen(election) {
   const end = new Date(election.end_at).getTime();
 
   if (
-    Number.isNaN(start) ||
-    Number.isNaN(end) ||
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
     end <= start
   ) {
     return false;
   }
 
-  return now >= start && now <= end;
+  return Date.now() >= start && Date.now() <= end;
 }
 
-// Applications use the separate nomination period.
-// Missing nomination dates mean applications remain closed.
 function nominationIsOpen(election) {
-  const now = Date.now();
-
   if (
     !election.nomination_start_at ||
     !election.nomination_end_at
@@ -735,14 +715,28 @@ function nominationIsOpen(election) {
   const end = new Date(election.nomination_end_at).getTime();
 
   if (
-    Number.isNaN(start) ||
-    Number.isNaN(end) ||
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
     end <= start
   ) {
     return false;
   }
 
-  return now >= start && now <= end;
+  return Date.now() >= start && Date.now() <= end;
+}
+
+// IMPORTANT:
+// Election ID 2 is the AYLI Cohort 13 Official Student Election 2027.
+// Its party registration and candidate application periods are closed.
+// This explicit rule takes priority over any nomination dates returned
+// by the database.
+
+function isApplicationPeriodOpen(election) {
+  if (Number(election.id) === 2) {
+    return false;
+  }
+
+  return nominationIsOpen(election);
 }
 
 // ================================================
@@ -1234,9 +1228,11 @@ function renderElections() {
     const application = getApplication(id);
 
     const isOpen = electionIsOpen(election);
-    const nominationOpen = nominationIsOpen(election);
 
-    // Individual voting does not remove party affiliations.
+    // Use the explicit application-period rule.
+    // Election ID 2 is always closed for new applications.
+    const applicationPeriodOpen = isApplicationPeriodOpen(election);
+
     const partySystemEnabled = [
       "individual",
       "party",
@@ -1257,7 +1253,40 @@ function renderElections() {
 
     let partyRegistration = "";
 
-    if (ownParty) {
+    if (Number(id) === 2) {
+      partyRegistration = `
+        <div class="panel">
+          <h4>Political Party Registration</h4>
+
+          ${
+            ownParty
+              ? `
+                <p>
+                  Your registered party:
+                  <strong>${escapeHTML(ownParty.party_name)}</strong>
+                </p>
+
+                <p>
+                  Party abbreviation:
+                  ${escapeHTML(ownParty.party_abbreviation)}
+                </p>
+
+                <p>
+                  Registration status:
+                  ${statusBadge(ownParty.approval_status)}
+                </p>
+              `
+              : ""
+          }
+
+          <div class="message info">
+            Political party registration for the AYLI Cohort 13
+            Official Student Election 2027 is closed.
+            Students may review the approved political parties above.
+          </div>
+        </div>
+      `;
+    } else if (ownParty) {
       partyRegistration = `
         <div class="panel">
           <h4>Your Political Party Registration</h4>
@@ -1282,20 +1311,7 @@ function renderElections() {
           </p>
         </div>
       `;
-    } else if (id === 2) {
-      // Cohort 13 Election ID 2: party registration is closed.
-      partyRegistration = `
-        <div class="panel">
-          <h4>Political Party Registration</h4>
-
-          <div class="message info">
-            Political party registration for the AYLI Cohort 13
-            Official Student Election 2027 is now closed.
-            Students may review the approved political parties above.
-          </div>
-        </div>
-      `;
-    } else if (partySystemEnabled && nominationOpen) {
+    } else if (partySystemEnabled && applicationPeriodOpen) {
       partyRegistration = `
         <div class="panel">
           <h4>Register a New Political Party</h4>
@@ -1359,6 +1375,16 @@ function renderElections() {
           </form>
         </div>
       `;
+    } else if (partySystemEnabled) {
+      partyRegistration = `
+        <div class="panel">
+          <h4>Political Party Registration</h4>
+
+          <div class="message info">
+            Political party registration is not currently open for this election.
+          </div>
+        </div>
+      `;
     }
 
     // ============================================
@@ -1367,29 +1393,32 @@ function renderElections() {
 
     let membershipPanel = "";
 
-    if (membership) {
-      membershipPanel = `
-        <div class="message success">
-          You are an active member of
-          ${escapeHTML(getPartyName(membership.party_id, id))}.
-          Your party membership is approved.
-        </div>
-      `;
-    } else if (ownParty) {
-      membershipPanel = `
-        <div class="message info">
-          Your party registration or membership is awaiting administrator
-          approval. Candidate applications will become available when
-          your membership is approved and the nomination period is open.
-        </div>
-      `;
-    } else if (partySystemEnabled && nominationOpen) {
-      membershipPanel = `
-        <div class="message info">
-          You must belong to an approved political party before applying
-          for an electoral position.
-        </div>
-      `;
+    // Do not display membership requirements for Cohort 13 Election ID 2.
+    if (Number(id) !== 2) {
+      if (membership) {
+        membershipPanel = `
+          <div class="message success">
+            You are an active member of
+            ${escapeHTML(getPartyName(membership.party_id, id))}.
+            Your party membership is approved.
+          </div>
+        `;
+      } else if (ownParty) {
+        membershipPanel = `
+          <div class="message info">
+            Your party registration or membership is awaiting administrator
+            approval. Candidate applications will become available when
+            your membership is approved and the nomination period is open.
+          </div>
+        `;
+      } else if (partySystemEnabled && applicationPeriodOpen) {
+        membershipPanel = `
+          <div class="message info">
+            You must belong to an approved political party before applying
+            for an electoral position.
+          </div>
+        `;
+      }
     }
 
     // ============================================
@@ -1424,10 +1453,23 @@ function renderElections() {
           </p>
         </div>
       `;
+    } else if (Number(id) === 2) {
+      candidatePanel = `
+        <div class="panel">
+          <h4>Candidate Applications</h4>
+
+          <div class="message info">
+            Candidate applications for the AYLI Cohort 13 Official
+            Student Election 2027 are closed.
+            You may review the approved candidates and their
+            political-party affiliations above.
+          </div>
+        </div>
+      `;
     } else if (
       partySystemEnabled &&
       membership &&
-      nominationOpen
+      applicationPeriodOpen
     ) {
       candidatePanel = `
         <div class="panel">
@@ -1493,7 +1535,7 @@ function renderElections() {
           </form>
         </div>
       `;
-    } else if (!application && !nominationOpen) {
+    } else if (!applicationPeriodOpen) {
       candidatePanel = `
         <div class="message info">
           Candidate applications are not currently being accepted.
@@ -1684,7 +1726,6 @@ function attachPartyForms() {
 
       const electionId = Number(form.dataset.election);
 
-      // Do not allow Cohort 13 Election ID 2 applications.
       if (electionId === 2) {
         showMessage(
           document.getElementById(`party-message-${electionId}`),
@@ -1800,6 +1841,16 @@ function attachCandidateForms() {
       event.preventDefault();
 
       const electionId = Number(form.dataset.election);
+
+      // Extra protection for Cohort 13 Election ID 2.
+      if (electionId === 2) {
+        showMessage(
+          document.getElementById(`candidate-message-${electionId}`),
+          "Candidate applications for this election are closed.",
+          "error"
+        );
+        return;
+      }
 
       const message = document.getElementById(
         `candidate-message-${electionId}`
@@ -2034,7 +2085,6 @@ async function initializeElectionCentre() {
   }
 }
 
-// Start the student election centre.
 initializeElectionCentre();
 
 </script>
