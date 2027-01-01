@@ -429,11 +429,12 @@ async function uploadCandidatePhoto(candidateId, input) {
         }
 
         uploadingCandidates.add(candidateKey);
-        const button = document.getElementById("photo-button-" + candidateId);
-        if (button) {
-            button.disabled = true;
-            button.textContent = "Uploading...";
-        }
+       const button = document.getElementById("photo-button-" + candidateId);
+if (button) {
+    button.disabled = false;
+    button.textContent =
+        button.dataset.hasPhoto === "true" ? "Change Photo" : "Upload Photo";
+}
 
         const {data:sessionData, error:sessionError} = await electionClient.auth.getSession();
         if (sessionError || !sessionData.session) {
