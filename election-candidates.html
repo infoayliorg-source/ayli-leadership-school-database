@@ -39,7 +39,7 @@ header p {
 }
 
 .container {
-    max-width: 1250px;
+    max-width: 1350px;
     margin: 30px auto;
     padding: 0 18px;
 }
@@ -59,6 +59,11 @@ button {
     border-radius: 6px;
     cursor: pointer;
     font-weight: bold;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .back-btn {
@@ -120,7 +125,7 @@ button {
 table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 850px;
+    min-width: 1050px;
 }
 
 th, td {
@@ -184,9 +189,9 @@ th {
     color: white;
 }
 
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+.pending-btn {
+    background: #334155;
+    color: white;
 }
 
 .message {
@@ -211,6 +216,16 @@ button:disabled {
     max-width: 240px;
     white-space: normal;
     line-height: 1.5;
+}
+
+.party-name {
+    font-weight: bold;
+    color: #102b46;
+}
+
+.party-abbreviation {
+    color: #64748b;
+    font-size: 11px;
 }
 
 @media(max-width: 600px) {
@@ -254,6 +269,7 @@ button:disabled {
     </div>
 
     <div class="stats">
+
         <div class="stat">
             <h3 id="totalCandidates">0</h3>
             <p>Total Candidates</p>
@@ -273,19 +289,25 @@ button:disabled {
             <h3 id="rejectedCandidates">0</h3>
             <p>Rejected Applications</p>
         </div>
+
     </div>
 
     <div class="card">
+
         <h2>Candidate Applications</h2>
+
         <p id="candidateMessage" class="message"></p>
 
         <div class="table-wrap">
+
             <table>
+
                 <thead>
                     <tr>
                         <th>Photo</th>
                         <th>Candidate</th>
                         <th>AYLI ID</th>
+                        <th>Political Party</th>
                         <th>Position</th>
                         <th>Statement</th>
                         <th>Source</th>
@@ -296,24 +318,23 @@ button:disabled {
 
                 <tbody id="candidateTableBody">
                     <tr>
-                        <td colspan="8">Loading candidate applications...</td>
+                        <td colspan="9">Loading candidate applications...</td>
                     </tr>
                 </tbody>
+
             </table>
+
         </div>
     </div>
 
 </div>
 
 <script>
-const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
+const SUPABASE_URL =
+    "https://jutxahzlecbbphgxlouy.supabase.co";
 
-/*
-  Copy the same complete sb_publishable_ key
-  already used in your election-management.html.
-  Never use the sb_secret_ key here.
-*/
-const SUPABASE_KEY = "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
+const SUPABASE_KEY =
+    "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
 
 const electionClient = supabase.createClient(
     SUPABASE_URL,
@@ -321,21 +342,44 @@ const electionClient = supabase.createClient(
 );
 
 const params = new URLSearchParams(window.location.search);
-const electionId = params.get("id");
 
+let electionId = params.get("id") || params.get("election_id");
 let currentAdminId = null;
+let loadingCandidates = false;
+
+
+// ========================================
+// NAVIGATION
+// ========================================
 
 function goBack() {
+    if (!electionId) {
+        window.location.href = "elections.html";
+        return;
+    }
+
     window.location.href =
-        "election-management.html?id=" + encodeURIComponent(electionId);
+        "election-management.html?id=" +
+        encodeURIComponent(electionId);
 }
+
+
+// ========================================
+// MESSAGE DISPLAY
+// ========================================
 
 function showMessage(message, type) {
     const box = document.getElementById("candidateMessage");
+
     box.textContent = message;
     box.className = "message " + type;
     box.style.display = "block";
 }
+
+
+// ========================================
+// HTML SECURITY
+// ========================================
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -347,9 +391,17 @@ function escapeHTML(value) {
     })[char]);
 }
 
+
+// ========================================
+// ADMINISTRATOR AUTHENTICATION
+// ========================================
+
 async function checkAdministrator() {
-    const { data: sessionData, error: sessionError } =
-        await electionClient.auth.getSession();
+
+    const {
+        data: sessionData,
+        error: sessionError
+    } = await electionClient.auth.getSession();
 
     if (sessionError || !sessionData.session) {
         window.location.href = "login.html";
@@ -366,15 +418,91 @@ async function checkAdministrator() {
         .maybeSingle();
 
     if (error || !admin) {
-        document.body.innerHTML =
-            "<h2 style='padding:40px;color:#a32323'>Access denied. Authorized election administrators only.</h2>";
+
+        document.body.innerHTML = `
+            <div style="padding:50px;text-align:center;">
+                <h2 style="color:#a32323;">Access Denied</h2>
+                <p>Only authorized AYLI Election Administrators can access this page.</p>
+                <a href="index.html">Return to Dashboard</a>
+            </div>
+        `;
+
         return false;
     }
 
     return true;
 }
 
+
+// ========================================
+// LOAD ELECTION ID
+// ========================================
+
+async function resolveElectionId() {
+
+    if (electionId) {
+        return true;
+    }
+
+    // If opened from election management, recover its ID.
+    try {
+        const referrer = document.referrer;
+
+        if (referrer) {
+            const referrerURL = new URL(referrer);
+
+            const referrerId =
+                referrerURL.searchParams.get("id") ||
+                referrerURL.searchParams.get("election_id");
+
+            if (
+                referrerURL.origin === window.location.origin &&
+                referrerId
+            ) {
+                electionId = referrerId;
+            }
+        }
+    } catch (error) {
+        console.warn("Could not read election referrer.", error);
+    }
+
+    // Otherwise select the most recently created election.
+    if (!electionId) {
+
+        const { data, error } = await electionClient
+            .from("elections")
+            .select("id")
+            .order("id", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        if (error || !data) {
+            showMessage(
+                "Unable to identify an election. Please open this page from Election Management.",
+                "error"
+            );
+            return false;
+        }
+
+        electionId = String(data.id);
+    }
+
+    // Keep the selected election in the browser URL.
+    const newURL = new URL(window.location.href);
+    newURL.searchParams.set("id", electionId);
+
+    window.history.replaceState({}, "", newURL.toString());
+
+    return true;
+}
+
+
+// ========================================
+// LOAD ELECTION INFORMATION
+// ========================================
+
 async function loadElection() {
+
     const { data, error } = await electionClient
         .from("elections")
         .select("id, title, cohort, status, election_type")
@@ -382,139 +510,320 @@ async function loadElection() {
         .single();
 
     if (error || !data) {
-        showMessage("Unable to load election information.", "error");
+
+        showMessage(
+            "Unable to load election information: " +
+            (error?.message || "Election not found."),
+            "error"
+        );
+
         return false;
     }
 
-    document.getElementById("electionTitle").textContent = data.title;
+    document.getElementById("electionTitle").textContent =
+        data.title;
 
     document.getElementById("electionInfo").textContent =
         data.cohort + " | " +
-        data.election_type + " voting | Status: " + data.status;
+        data.election_type + " voting | Status: " +
+        data.status + " | Election ID: " + data.id;
 
     return true;
 }
 
+
+// ========================================
+// LOAD CANDIDATES
+// ========================================
+
 async function loadCandidates() {
+
     if (!electionId) {
-        showMessage("Election ID is missing from the page URL.", "error");
+        showMessage("Election ID is missing.", "error");
         return;
     }
+
+    if (loadingCandidates) return;
+
+    loadingCandidates = true;
 
     const tbody = document.getElementById("candidateTableBody");
 
     tbody.innerHTML =
-        "<tr><td colspan='8'>Loading candidates...</td></tr>";
+        "<tr><td colspan='9'>Loading candidates...</td></tr>";
 
-    const { data: candidates, error } = await electionClient
-        .from("election_candidates")
-        .select("*")
-        .eq("election_id", electionId)
-        .order("created_at", { ascending: false });
+    try {
 
-    if (error) {
-        console.error(error);
-        showMessage("Could not load candidate applications: " + error.message, "error");
-        tbody.innerHTML =
-            "<tr><td colspan='8'>Unable to load candidate applications.</td></tr>";
-        return;
-    }
+        const { data: candidates, error } = await electionClient
+            .from("election_candidates")
+            .select("*")
+            .eq("election_id", electionId)
+            .order("created_at", { ascending: true });
 
-    const studentIds = [...new Set(candidates.map(c => c.student_id))];
-    const positionIds = [...new Set(candidates.map(c => c.position_id))];
+        if (error) {
+            throw error;
+        }
 
-    let students = [];
-    let positions = [];
+        const candidateList = candidates || [];
 
-    if (studentIds.length) {
-        const result = await electionClient
-            .from("students")
-            .select("id, ayli_id, first_name, middle_name, last_name, photo_url")
-            .in("id", studentIds);
+        const studentIds = [
+            ...new Set(candidateList.map(c => c.student_id).filter(Boolean))
+        ];
 
-        if (result.error) {
-            showMessage("Unable to retrieve candidate student details: " + result.error.message, "error");
+        const positionIds = [
+            ...new Set(candidateList.map(c => c.position_id).filter(Boolean))
+        ];
+
+        const partyIds = [
+            ...new Set(candidateList.map(c => c.party_id).filter(Boolean))
+        ];
+
+        let students = [];
+        let positions = [];
+        let parties = [];
+
+        // Retrieve student information.
+        if (studentIds.length) {
+
+            const result = await electionClient
+                .from("students")
+                .select(
+                    "id, ayli_id, first_name, middle_name, last_name, photo_url"
+                )
+                .in("id", studentIds);
+
+            if (result.error) throw result.error;
+
+            students = result.data || [];
+        }
+
+        // Retrieve electoral positions.
+        if (positionIds.length) {
+
+            const result = await electionClient
+                .from("election_positions")
+                .select("id, position_name")
+                .in("id", positionIds);
+
+            if (result.error) throw result.error;
+
+            positions = result.data || [];
+        }
+
+        // Retrieve political parties.
+        if (partyIds.length) {
+
+            const result = await electionClient
+                .from("election_parties")
+                .select("id, party_name, party_abbreviation, approval_status")
+                .in("id", partyIds)
+                .eq("election_id", electionId);
+
+            if (result.error) throw result.error;
+
+            parties = result.data || [];
+        }
+
+        const studentMap = new Map(
+            students.map(s => [String(s.id), s])
+        );
+
+        const positionMap = new Map(
+            positions.map(p => [String(p.id), p])
+        );
+
+        const partyMap = new Map(
+            parties.map(p => [String(p.id), p])
+        );
+
+        // Update application statistics.
+        const total = candidateList.length;
+
+        const pending = candidateList.filter(
+            c => c.approval_status === "pending"
+        ).length;
+
+        const approved = candidateList.filter(
+            c => c.approval_status === "approved"
+        ).length;
+
+        const rejected = candidateList.filter(
+            c => c.approval_status === "rejected"
+        ).length;
+
+        document.getElementById("totalCandidates").textContent = total;
+        document.getElementById("pendingCandidates").textContent = pending;
+        document.getElementById("approvedCandidates").textContent = approved;
+        document.getElementById("rejectedCandidates").textContent = rejected;
+
+        if (!total) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9" style="text-align:center;padding:25px;">
+                        No candidate applications have been submitted.
+                    </td>
+                </tr>
+            `;
+
             return;
         }
 
-        students = result.data || [];
-    }
+        // Display candidates.
+        tbody.innerHTML = candidateList.map(candidate => {
 
-    if (positionIds.length) {
-        const result = await electionClient
-            .from("election_positions")
-            .select("id, position_name")
-            .in("id", positionIds);
+            const student = studentMap.get(
+                String(candidate.student_id)
+            );
 
-        if (result.error) {
-            showMessage("Unable to retrieve election positions: " + result.error.message, "error");
-            return;
-        }
+            const position = positionMap.get(
+                String(candidate.position_id)
+            );
 
-        positions = result.data || [];
-    }
+            const party = partyMap.get(
+                String(candidate.party_id)
+            );
 
-    const studentMap = new Map(students.map(s => [String(s.id), s]));
-    const positionMap = new Map(positions.map(p => [String(p.id), p]));
+            const fullName = student
+                ? [
+                    student.first_name,
+                    student.middle_name,
+                    student.last_name
+                ].filter(Boolean).join(" ")
+                : "Student record unavailable";
 
-    const total = candidates.length;
-    const pending = candidates.filter(c => c.approval_status === "pending").length;
-    const approved = candidates.filter(c => c.approval_status === "approved").length;
-    const rejected = candidates.filter(c => c.approval_status === "rejected").length;
+            const photo =
+                candidate.candidate_photo_url ||
+                (student && student.photo_url) ||
+                "";
 
-    document.getElementById("totalCandidates").textContent = total;
-    document.getElementById("pendingCandidates").textContent = pending;
-    document.getElementById("approvedCandidates").textContent = approved;
-    document.getElementById("rejectedCandidates").textContent = rejected;
+            const photoHTML = photo
+                ? `<img class="candidate-photo"
+                        src="${escapeHTML(photo)}"
+                        alt="Candidate photo"
+                        onerror="this.style.display='none'">`
+                : "<span>No photo</span>";
 
-    if (!total) {
-        tbody.innerHTML =
-            "<tr><td colspan='8'>No candidate applications have been submitted yet.</td></tr>";
-        return;
-    }
+            const partyHTML = party
+                ? `
+                    <div class="party-name">
+                        ${escapeHTML(party.party_name)}
+                    </div>
+                    <div class="party-abbreviation">
+                        ${escapeHTML(party.party_abbreviation || "")}
+                    </div>
+                `
+                : "Party unavailable";
 
-    tbody.innerHTML = candidates.map(candidate => {
-        const student = studentMap.get(String(candidate.student_id));
-        const position = positionMap.get(String(candidate.position_id));
+            const status =
+                candidate.approval_status || "pending";
 
-        const fullName = student
-            ? [student.first_name, student.middle_name, student.last_name]
-                .filter(Boolean).join(" ")
-            : "Student record unavailable";
+            const statusClass = [
+                "pending",
+                "approved",
+                "rejected"
+            ].includes(status) ? status : "pending";
 
-        const photo = candidate.candidate_photo_url || (student && student.photo_url) || "";
+            let actionButtons = "";
 
-        const photoHTML = photo
-            ? `<img class="candidate-photo" src="${escapeHTML(photo)}" alt="Candidate photo" onerror="this.style.display='none'">`
-            : "<span>No photo</span>";
+            if (status === "pending") {
 
-        const status = candidate.approval_status || "pending";
-        const statusClass = ["pending", "approved", "rejected"].includes(status)
-            ? status : "pending";
+                actionButtons = `
+                    <button class="action-btn approve-btn"
+                        onclick="reviewCandidate(${Number(candidate.id)}, 'approved')">
+                        Approve
+                    </button>
 
-        const actionButtons = status === "pending"
-            ? `<button class="action-btn approve-btn" onclick="reviewCandidate(${candidate.id}, 'approved')">Approve</button>
-               <button class="action-btn reject-btn" onclick="reviewCandidate(${candidate.id}, 'rejected')">Reject</button>`
-            : `<button class="action-btn back-btn" onclick="reviewCandidate(${candidate.id}, 'pending')">Return to Pending</button>`;
+                    <button class="action-btn reject-btn"
+                        onclick="reviewCandidate(${Number(candidate.id)}, 'rejected')">
+                        Reject
+                    </button>
+                `;
 
-        return `
+            } else {
+
+                actionButtons = `
+                    <button class="action-btn pending-btn"
+                        onclick="reviewCandidate(${Number(candidate.id)}, 'pending')">
+                        Return to Pending
+                    </button>
+                `;
+            }
+
+            return `
+                <tr>
+
+                    <td>${photoHTML}</td>
+
+                    <td>${escapeHTML(fullName)}</td>
+
+                    <td>${escapeHTML(student?.ayli_id || "N/A")}</td>
+
+                    <td>${partyHTML}</td>
+
+                    <td>
+                        ${escapeHTML(
+                            position?.position_name || "Unavailable"
+                        )}
+                    </td>
+
+                    <td class="statement">
+                        ${escapeHTML(
+                            candidate.candidate_statement ||
+                            "No statement provided"
+                        )}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(
+                            candidate.registration_source ||
+                            "self_application"
+                        )}
+                    </td>
+
+                    <td>
+                        <span class="status ${statusClass}">
+                            ${escapeHTML(status)}
+                        </span>
+                    </td>
+
+                    <td>${actionButtons}</td>
+
+                </tr>
+            `;
+
+        }).join("");
+
+    } catch (error) {
+
+        console.error("Candidate loading error:", error);
+
+        showMessage(
+            "Could not load candidate applications: " + error.message,
+            "error"
+        );
+
+        tbody.innerHTML = `
             <tr>
-                <td>${photoHTML}</td>
-                <td>${escapeHTML(fullName)}</td>
-                <td>${escapeHTML(student?.ayli_id || "N/A")}</td>
-                <td>${escapeHTML(position?.position_name || "Unavailable")}</td>
-                <td class="statement">${escapeHTML(candidate.candidate_statement || "No statement provided")}</td>
-                <td>${escapeHTML(candidate.registration_source || "self_application")}</td>
-                <td><span class="status ${statusClass}">${escapeHTML(status)}</span></td>
-                <td>${actionButtons}</td>
+                <td colspan="9">
+                    Unable to load candidate applications.
+                </td>
             </tr>
         `;
-    }).join("");
+
+    } finally {
+
+        loadingCandidates = false;
+    }
 }
 
 
+// ========================================
+// APPROVE / REJECT CANDIDATE
+// ========================================
+
 async function reviewCandidate(candidateId, newStatus) {
-    // Retrieve the candidate's application.
+
     const { data: candidate, error: candidateError } =
         await electionClient
             .from("election_candidates")
@@ -524,23 +833,29 @@ async function reviewCandidate(candidateId, newStatus) {
             .maybeSingle();
 
     if (candidateError || !candidate) {
+
         alert("Unable to verify this candidate's application.");
+
         console.error(candidateError);
+
         return;
     }
 
-    // Check eligibility before approval.
+    // Approval eligibility checks.
     if (newStatus === "approved") {
 
         if (!candidate.party_id) {
+
             alert(
                 "APPROVAL DENIED\n\n" +
-                "This student has no registered political party.\n" +
+                "This student has no registered political party. " +
                 "Independent candidacy is not permitted."
             );
+
             return;
         }
 
+        // Verify party approval.
         const { data: party, error: partyError } =
             await electionClient
                 .from("election_parties")
@@ -550,19 +865,30 @@ async function reviewCandidate(candidateId, newStatus) {
                 .maybeSingle();
 
         if (partyError || !party) {
-            alert("Unable to verify the candidate's political party. Approval blocked.");
+
+            alert(
+                "Unable to verify the candidate's political party. Approval blocked."
+            );
+
             console.error(partyError);
+
             return;
         }
 
-        if (String(party.approval_status).toLowerCase() !== "approved") {
+        if (
+            String(party.approval_status).toLowerCase() !== "approved"
+        ) {
+
             alert(
                 "APPROVAL DENIED\n\n" +
-                "The candidate's political party has not been approved."
+                "The candidate's political party has not yet been approved.\n\n" +
+                "Approve the political party before approving its candidates."
             );
+
             return;
         }
 
+        // Verify active party membership.
         const { data: membership, error: membershipError } =
             await electionClient
                 .from("election_party_members")
@@ -573,16 +899,26 @@ async function reviewCandidate(candidateId, newStatus) {
                 .maybeSingle();
 
         if (membershipError || !membership) {
-            alert("Unable to verify active party membership. Approval blocked.");
+
+            alert(
+                "Unable to verify active party membership. Approval blocked."
+            );
+
             console.error(membershipError);
+
             return;
         }
 
-        if (String(membership.membership_status).toLowerCase() !== "active") {
+        if (
+            String(membership.membership_status).toLowerCase() !== "active"
+        ) {
+
             alert(
                 "APPROVAL DENIED\n\n" +
-                "The student is not an active member of the approved party."
+                "The student is not an active member of the approved party.\n\n" +
+                "Activate the party membership before approving this candidate."
             );
+
             return;
         }
     }
@@ -590,7 +926,10 @@ async function reviewCandidate(candidateId, newStatus) {
     let notes = "";
 
     if (newStatus === "rejected") {
-        notes = prompt("Enter the reason for rejecting this candidate:");
+
+        notes = prompt(
+            "Enter the reason for rejecting this candidate:"
+        );
 
         if (notes === null) return;
 
@@ -600,10 +939,14 @@ async function reviewCandidate(candidateId, newStatus) {
         }
 
     } else if (newStatus === "approved") {
+
         notes = prompt("Enter optional review notes:") || "";
 
     } else {
-        notes = prompt("Why are you returning this application to pending?");
+
+        notes = prompt(
+            "Why are you returning this application to pending?"
+        );
 
         if (notes === null) return;
 
@@ -620,27 +963,39 @@ async function reviewCandidate(candidateId, newStatus) {
 
     if (!confirmed) return;
 
-    const { data: updatedCandidate, error } = await electionClient
-        .from("election_candidates")
-        .update({
-            approval_status: newStatus,
-            review_notes: notes.trim(),
-            reviewed_by: currentAdminId,
-            reviewed_at: new Date().toISOString()
-        })
-        .eq("id", candidateId)
-        .eq("election_id", electionId)
-        .select("id, approval_status")
-        .maybeSingle();
+    const { data: updatedCandidate, error } =
+        await electionClient
+            .from("election_candidates")
+            .update({
+                approval_status: newStatus,
+                review_notes: notes.trim(),
+                reviewed_by: currentAdminId,
+                reviewed_at: new Date().toISOString()
+            })
+            .eq("id", candidateId)
+            .eq("election_id", electionId)
+            .select("id, approval_status")
+            .maybeSingle();
 
     if (error) {
+
         console.error(error);
-        showMessage("Unable to update candidate: " + error.message, "error");
+
+        showMessage(
+            "Unable to update candidate: " + error.message,
+            "error"
+        );
+
         return;
     }
 
     if (!updatedCandidate) {
-        showMessage("No candidate record was updated. Please check permissions.", "error");
+
+        showMessage(
+            "No candidate record was updated. Please check administrator permissions.",
+            "error"
+        );
+
         return;
     }
 
@@ -653,15 +1008,19 @@ async function reviewCandidate(candidateId, newStatus) {
 }
 
 
+// ========================================
+// INITIALIZE PAGE
+// ========================================
+
 async function initializePage() {
-    if (!electionId) {
-        showMessage("Missing election ID. Open this page from an election management page.", "error");
-        return;
-    }
 
     const authorized = await checkAdministrator();
 
     if (!authorized) return;
+
+    const electionResolved = await resolveElectionId();
+
+    if (!electionResolved) return;
 
     const electionLoaded = await loadElection();
 
@@ -671,6 +1030,7 @@ async function initializePage() {
 }
 
 initializePage();
+
 </script>
 
 </body>
