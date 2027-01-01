@@ -474,7 +474,7 @@ hr {
     <ul style="font-size:13px;line-height:1.8;color:#526176;">
       <li>Only active registered students belonging to the eligible cohort may participate.</li>
       <li>AYLI Cohort 13 candidates must belong to an approved political party.</li>
-      <li>Students vote individually for candidates, not for an entire political party.</li>
+      <li>Students vote individually for candidates, not for an entire party.</li>
       <li>Students may select one candidate for each electoral position.</li>
       <li>Students may leave any position blank if they choose not to vote for that position.</li>
       <li>Only approved candidates are eligible to appear on the official ballot.</li>
@@ -496,7 +496,6 @@ const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
 
 const { createClient } = supabase;
-
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const storedAyliId = localStorage.getItem("ayliCurrentStudentId");
@@ -565,7 +564,6 @@ function statusBadge(status) {
     .toLowerCase();
 
   const safeClass = rawStatus.replace(/[^a-z0-9_-]/g, "");
-
   const displayStatus = rawStatus.replace(/_/g, " ");
 
   return `
@@ -596,9 +594,11 @@ function formatDate(value) {
 }
 
 function showGlobalError(message) {
-  const element = document.getElementById("globalMessage");
-
-  showMessage(element, message, "error");
+  showMessage(
+    document.getElementById("globalMessage"),
+    message,
+    "error"
+  );
 }
 
 // ================================================
@@ -665,8 +665,10 @@ function getParty(electionId, partyId) {
 function getPartyName(partyId, electionId = null) {
   const party = electionData.parties.find(item =>
     Number(item.id) === Number(partyId) &&
-    (electionId === null ||
-      Number(item.election_id) === Number(electionId))
+    (
+      electionId === null ||
+      Number(item.election_id) === Number(electionId)
+    )
   );
 
   return party
@@ -695,9 +697,7 @@ function getCandidatesForPosition(electionId, positionId) {
 function electionIsOpen(election) {
   const now = Date.now();
 
-  if (
-    String(election.status || "").toLowerCase() !== "open"
-  ) {
+  if (String(election.status || "").toLowerCase() !== "open") {
     return false;
   }
 
@@ -719,12 +719,15 @@ function electionIsOpen(election) {
   return now >= start && now <= end;
 }
 
-// Applications must follow the separate nomination period.
-// Election voting dates must not automatically reopen applications.
+// Applications use the separate nomination period.
+// Missing nomination dates mean applications remain closed.
 function nominationIsOpen(election) {
   const now = Date.now();
 
-  if (!election.nomination_start_at || !election.nomination_end_at) {
+  if (
+    !election.nomination_start_at ||
+    !election.nomination_end_at
+  ) {
     return false;
   }
 
@@ -896,10 +899,8 @@ function renderVotingPanel(election, positions, isOpen) {
   }
 
   const hasVoted = voterRecord.has_voted === true;
-
   const allowVoting = isOpen && !hasVoted;
 
-  // Always display approved candidates, including before election day.
   const positionsWithCandidates = positions.map(position => {
     const candidates = getCandidatesForPosition(
       electionId,
@@ -942,6 +943,17 @@ function renderVotingPanel(election, positions, isOpen) {
     getCandidatesForPosition(electionId, position.id).length > 0
   );
 
+  if (!positions.length) {
+    return `
+      <div class="vote-panel">
+        <h4>Student Voting</h4>
+        <div class="message info">
+          Electoral positions have not yet been configured.
+        </div>
+      </div>
+    `;
+  }
+
   if (hasVoted) {
     return `
       <div class="vote-panel">
@@ -960,24 +972,7 @@ function renderVotingPanel(election, positions, isOpen) {
         <hr>
 
         <h4>Approved Candidates</h4>
-
-        ${positionsWithCandidates || `
-          <div class="empty-state">
-            No electoral positions are available.
-          </div>
-        `}
-      </div>
-    `;
-  }
-
-  if (!positions.length) {
-    return `
-      <div class="vote-panel">
-        <h4>Student Voting</h4>
-
-        <div class="message info">
-          Electoral positions have not yet been configured.
-        </div>
+        ${positionsWithCandidates}
       </div>
     `;
   }
@@ -995,8 +990,6 @@ function renderVotingPanel(election, positions, isOpen) {
     `;
   }
 
-  // Election is scheduled or outside its official voting period.
-  // Candidates remain visible, but students cannot vote.
   if (!isOpen) {
     return `
       <div class="vote-panel">
@@ -1013,7 +1006,6 @@ function renderVotingPanel(election, positions, isOpen) {
     `;
   }
 
-  // Official voting interface.
   return `
     <div class="vote-panel">
       <h4>Official Student Ballot</h4>
@@ -1071,9 +1063,7 @@ function attachVotingForms() {
         `vote-message-${electionId}`
       );
 
-      const button = form.querySelector(
-        "button[type='submit']"
-      );
+      const button = form.querySelector("button[type='submit']");
 
       const selectedInputs = form.querySelectorAll(
         'input[type="radio"]:checked'
@@ -1136,7 +1126,6 @@ function attachVotingForms() {
           );
         }
 
-        // Reload authoritative voter status from Supabase.
         await refreshElectionData(false);
 
         showMessage(
@@ -1236,7 +1225,8 @@ function renderElections() {
     );
 
     const parties = electionData.parties.filter(party =>
-      Number(party.election_id) === id
+      Number(party.election_id) === id &&
+      String(party.approval_status || "").toLowerCase() === "approved"
     );
 
     const membership = getMembership(id);
@@ -1246,8 +1236,7 @@ function renderElections() {
     const isOpen = electionIsOpen(election);
     const nominationOpen = nominationIsOpen(election);
 
-    // The voting method does not determine whether party affiliations
-    // are displayed. Individual voting can still have party-affiliated candidates.
+    // Individual voting does not remove party affiliations.
     const partySystemEnabled = [
       "individual",
       "party",
@@ -1293,6 +1282,19 @@ function renderElections() {
           </p>
         </div>
       `;
+    } else if (id === 2) {
+      // Cohort 13 Election ID 2: party registration is closed.
+      partyRegistration = `
+        <div class="panel">
+          <h4>Political Party Registration</h4>
+
+          <div class="message info">
+            Political party registration for the AYLI Cohort 13
+            Official Student Election 2027 is now closed.
+            Students may review the approved political parties above.
+          </div>
+        </div>
+      `;
     } else if (partySystemEnabled && nominationOpen) {
       partyRegistration = `
         <div class="panel">
@@ -1305,46 +1307,30 @@ function renderElections() {
           </p>
 
           <form class="party-form" data-election="${id}">
-
             <div class="form-grid">
 
               <div class="form-group">
                 <label>Proposed Political Party Name *</label>
-                <input
-                  name="party_name"
-                  required
-                  maxlength="150"
-                >
+                <input name="party_name" required maxlength="150">
               </div>
 
               <div class="form-group">
                 <label>Party Abbreviation *</label>
-                <input
-                  name="party_abbreviation"
-                  required
-                  maxlength="20"
-                >
+                <input name="party_abbreviation" required maxlength="20">
               </div>
 
               <div class="form-group">
                 <label>Proposed Leader's AYLI Student ID *</label>
-                <input
-                  name="proposed_leader_ayli_id"
-                  required
-                >
+                <input name="proposed_leader_ayli_id" required>
               </div>
 
               <div class="form-group">
                 <label>Party Logo URL (Optional)</label>
-                <input
-                  name="party_logo_url"
-                  type="url"
-                >
+                <input name="party_logo_url" type="url">
               </div>
 
               <div class="form-group full">
                 <label>Political Party Manifesto *</label>
-
                 <textarea
                   name="manifesto"
                   required
@@ -1355,7 +1341,6 @@ function renderElections() {
 
               <div class="form-group full">
                 <label>Confirm Your Student Password *</label>
-
                 <input
                   name="password"
                   type="password"
@@ -1371,7 +1356,6 @@ function renderElections() {
             <button class="btn btn-gold" type="submit">
               Submit Political Party Registration
             </button>
-
           </form>
         </div>
       `;
@@ -1700,12 +1684,21 @@ function attachPartyForms() {
 
       const electionId = Number(form.dataset.election);
 
+      // Do not allow Cohort 13 Election ID 2 applications.
+      if (electionId === 2) {
+        showMessage(
+          document.getElementById(`party-message-${electionId}`),
+          "Political party registration for this election is closed.",
+          "error"
+        );
+        return;
+      }
+
       const message = document.getElementById(
         `party-message-${electionId}`
       );
 
       const button = form.querySelector("button");
-
       const values = new FormData(form);
 
       const payload = {
@@ -1745,6 +1738,18 @@ function attachPartyForms() {
         showMessage(
           message,
           "The proposed party leader must be a different student from the applicant.",
+          "error"
+        );
+        return;
+      }
+
+      if (
+        payload.party_logo_url &&
+        !safeHttpUrl(payload.party_logo_url)
+      ) {
+        showMessage(
+          message,
+          "Please enter a valid HTTP or HTTPS logo URL.",
           "error"
         );
         return;
@@ -1801,7 +1806,6 @@ function attachCandidateForms() {
       );
 
       const button = form.querySelector("button");
-
       const values = new FormData(form);
 
       const membership = getMembership(electionId);
@@ -1977,7 +1981,6 @@ async function initializeElectionCentre() {
     `;
 
     document.getElementById("electionsContainer").innerHTML = "";
-
     document.getElementById("applicationsContainer").innerHTML = "";
 
     return;
@@ -2019,7 +2022,6 @@ async function initializeElectionCentre() {
   } catch (error) {
     document.getElementById("studentInfo").innerHTML = `
       <h2>Unable to Load Election Centre</h2>
-
       <p>${escapeHTML(error.message)}</p>
 
       <a href="student-login.html" class="btn">
@@ -2028,7 +2030,6 @@ async function initializeElectionCentre() {
     `;
 
     document.getElementById("electionsContainer").innerHTML = "";
-
     document.getElementById("applicationsContainer").innerHTML = "";
   }
 }
