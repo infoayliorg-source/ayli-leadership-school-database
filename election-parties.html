@@ -145,21 +145,34 @@
         <form id="partyForm">
 
             <label for="partyName">Political Party Name</label>
-            <input type="text" id="partyName"
-                   placeholder="Enter full party name" required>
+            <input
+                type="text"
+                id="partyName"
+                placeholder="Enter full party name"
+                required
+            >
 
             <label for="partyAbbreviation">Party Abbreviation</label>
-            <input type="text" id="partyAbbreviation"
-                   placeholder="Example: AYUA"
-                   maxlength="15" required>
+            <input
+                type="text"
+                id="partyAbbreviation"
+                placeholder="Example: AYUA"
+                maxlength="15"
+                required
+            >
 
             <label for="partyLogo">Party Logo Image URL</label>
-            <input type="url" id="partyLogo"
-                   placeholder="https://example.com/logo.png">
+            <input
+                type="url"
+                id="partyLogo"
+                placeholder="https://example.com/logo.png"
+            >
 
             <label for="partyManifesto">Party Manifesto</label>
-            <textarea id="partyManifesto"
-                      placeholder="Enter the party manifesto and objectives..."></textarea>
+            <textarea
+                id="partyManifesto"
+                placeholder="Enter the party manifesto and objectives..."
+            ></textarea>
 
             <button type="submit" class="gold">
                 Register Political Party
@@ -171,6 +184,7 @@
     </section>
 
     <section class="card">
+
         <h3>Registered Political Parties</h3>
 
         <button type="button" class="primary" id="refreshButton">
@@ -198,12 +212,17 @@
                 </tbody>
             </table>
         </div>
+
     </section>
 
 </main>
 
 <script>
 "use strict";
+
+/* ==================================================
+   1. SUPABASE CONNECTION
+================================================== */
 
 const SUPABASE_URL =
     "https://jutxahzlecbbphgxlouy.supabase.co";
@@ -217,18 +236,14 @@ const db = window.supabase.createClient(
 );
 
 let currentUser = null;
+let electionId = null;
 
-/*
-==================================================
-1. GET ELECTION ID
-==================================================
-First check the current page URL.
-If missing, recover it from the referring
-election-management.html page.
-==================================================
-*/
 
-function getElectionId() {
+/* ==================================================
+   2. GET ELECTION ID FROM URL
+================================================== */
+
+function getElectionIdFromUrl() {
 
     const params = new URLSearchParams(
         window.location.search
@@ -236,12 +251,10 @@ function getElectionId() {
 
     let id = params.get("id");
 
-    // Also support election_id if used by another link.
     if (!id) {
         id = params.get("election_id");
     }
 
-    // Recover the ID from the page that opened this page.
     if (!id && document.referrer) {
         try {
             const referringPage = new URL(document.referrer);
@@ -256,11 +269,10 @@ function getElectionId() {
             }
 
         } catch (error) {
-            console.error("Unable to read referring page:", error);
+            console.error("Referrer error:", error);
         }
     }
 
-    // Only accept a valid positive numeric election ID.
     if (!id || !/^[1-9]\d*$/.test(id)) {
         return null;
     }
@@ -268,137 +280,261 @@ function getElectionId() {
     return id;
 }
 
-const electionId = getElectionId();
 
+/* ==================================================
+   3. SAVE ELECTION ID IN THE URL
+================================================== */
 
-/*
-==================================================
-2. CONFIGURE BACK BUTTON
-==================================================
-*/
+function saveElectionIdInUrl() {
 
-document.getElementById("backLink").href =
-    electionId
-        ? `election-management.html?id=${encodeURIComponent(electionId)}`
-        : "elections.html";
-
-
-/*
-==================================================
-3. INITIALIZE PAGE
-==================================================
-*/
-
-async function initializePartyPage() {
-
-    if (!electionId) {
-
-        document.getElementById("electionTitle").textContent =
-            "Election not selected";
-
-        document.getElementById("electionInfo").textContent =
-            "Election ID is missing. Please open Political Party Management from a saved election.";
-
-        document.getElementById("partyForm").style.display = "none";
-
-        document.getElementById("partyCount").textContent =
-            "Unable to load parties without an election ID.";
-
-        document.getElementById("partyTableBody").innerHTML =
-            '<tr><td colspan="5">No election selected.</td></tr>';
-
-        return;
-    }
-
-    // Add recovered election ID to the current browser URL.
-    // This ensures that refreshing the page preserves the ID.
     const currentUrl = new URL(window.location.href);
 
-    if (currentUrl.searchParams.get("id") !== electionId) {
-        currentUrl.searchParams.set("id", electionId);
+    currentUrl.searchParams.set("id", electionId);
+    currentUrl.searchParams.delete("election_id");
 
-        window.history.replaceState(
-            {},
-            "",
-            currentUrl.pathname + currentUrl.search
-        );
-    }
+    window.history.replaceState(
+        {},
+        "",
+        currentUrl.pathname + currentUrl.search
+    );
 
-    // Check administrator session.
-    const {
-        data: sessionData,
-        error: sessionError
-    } = await db.auth.getSession();
-
-    if (sessionError || !sessionData.session) {
-        window.location.href = "login.html";
-        return;
-    }
-
-    currentUser = sessionData.session.user;
-
-    // Verify administrator authorization.
-    const { data: admin, error: adminError } = await db
-        .from("election_admins")
-        .select("user_id")
-        .eq("user_id", currentUser.id)
-        .eq("is_active", true)
-        .maybeSingle();
-
-    if (adminError || !admin) {
-
-        document.getElementById("electionInfo").textContent =
-            "Access denied. You are not an authorized election administrator.";
-
-        document.getElementById("partyForm").style.display = "none";
-
-        return;
-    }
-
-    // Load the selected election.
-    const { data: election, error } = await db
-        .from("elections")
-        .select("*")
-        .eq("id", electionId)
-        .single();
-
-    if (error || !election) {
-
-        console.error("Election loading error:", error);
-
-        document.getElementById("electionTitle").textContent =
-            "Election not found";
-
-        document.getElementById("electionInfo").textContent =
-            "Unable to load election information.";
-
-        document.getElementById("partyForm").style.display = "none";
-
-        return;
-    }
-
-    document.getElementById("electionTitle").textContent =
-        election.title;
-
-    document.getElementById("electionInfo").textContent =
-        `Election ID: ${election.id} | Cohort: ${election.cohort} | Voting Method: ${election.election_type} | Status: ${election.status}`;
-
-    // Load registered parties.
-    await loadParties();
+    document.getElementById("backLink").href =
+        `election-management.html?id=${encodeURIComponent(electionId)}`;
 }
 
 
-/*
-==================================================
-4. LOAD POLITICAL PARTIES
-==================================================
-*/
+/* ==================================================
+   4. FIND THE MOST RECENT ELECTION
+================================================== */
+
+async function findLatestElection() {
+
+    const { data, error } = await db
+        .from("elections")
+        .select("id")
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    if (error) {
+
+        console.error("Latest election lookup error:", error);
+
+        throw new Error(
+            "Unable to identify the latest election. " +
+            error.message
+        );
+    }
+
+    if (!data) {
+        return null;
+    }
+
+    return String(data.id);
+}
+
+
+/* ==================================================
+   5. INITIALIZE PARTY MANAGEMENT PAGE
+================================================== */
+
+async function initializePartyPage() {
+
+    const electionTitle =
+        document.getElementById("electionTitle");
+
+    const electionInfo =
+        document.getElementById("electionInfo");
+
+    const partyForm =
+        document.getElementById("partyForm");
+
+    const partyCount =
+        document.getElementById("partyCount");
+
+    const partyTableBody =
+        document.getElementById("partyTableBody");
+
+    try {
+
+        /* Check administrator session */
+
+        const {
+            data: sessionData,
+            error: sessionError
+        } = await db.auth.getSession();
+
+        if (sessionError || !sessionData.session) {
+
+            window.location.href = "login.html";
+            return;
+        }
+
+        currentUser = sessionData.session.user;
+
+
+        /* Verify election administrator */
+
+        const { data: admin, error: adminError } = await db
+            .from("election_admins")
+            .select("user_id")
+            .eq("user_id", currentUser.id)
+            .eq("is_active", true)
+            .maybeSingle();
+
+        if (adminError || !admin) {
+
+            console.error("Administrator verification:", adminError);
+
+            electionTitle.textContent = "Access Denied";
+
+            electionInfo.textContent =
+                "You are not an authorized election administrator.";
+
+            document.getElementById("registerCard").style.display =
+                "none";
+
+            partyCount.textContent =
+                "Administrator authorization required.";
+
+            partyTableBody.innerHTML =
+                '<tr><td colspan="5">Access denied.</td></tr>';
+
+            return;
+        }
+
+
+        /* First use an election ID supplied in the URL */
+
+        electionId = getElectionIdFromUrl();
+
+
+        /* If there is no ID, automatically find the latest election */
+
+        if (!electionId) {
+
+            electionTitle.textContent =
+                "Finding Latest Election...";
+
+            electionInfo.textContent =
+                "Automatically identifying the most recently created AYLI election.";
+
+            electionId = await findLatestElection();
+        }
+
+
+        /* Handle the situation where no election exists */
+
+        if (!electionId) {
+
+            electionTitle.textContent =
+                "No Election Found";
+
+            electionInfo.textContent =
+                "There are currently no elections in the AYLI election database.";
+
+            document.getElementById("registerCard").style.display =
+                "none";
+
+            partyCount.textContent =
+                "No election is available.";
+
+            partyTableBody.innerHTML =
+                '<tr><td colspan="5">No election has been created.</td></tr>';
+
+            document.getElementById("backLink").href =
+                "elections.html";
+
+            return;
+        }
+
+
+        /* Preserve the selected election ID in the browser URL */
+
+        saveElectionIdInUrl();
+
+
+        /* Load the selected election */
+
+        const { data: election, error: electionError } = await db
+            .from("elections")
+            .select("*")
+            .eq("id", electionId)
+            .single();
+
+        if (electionError || !election) {
+
+            console.error("Election loading error:", electionError);
+
+            electionTitle.textContent =
+                "Election Not Found";
+
+            electionInfo.textContent =
+                "Unable to load the selected election.";
+
+            document.getElementById("registerCard").style.display =
+                "none";
+
+            partyCount.textContent =
+                "Unable to load parties.";
+
+            partyTableBody.innerHTML =
+                '<tr><td colspan="5">Election not found.</td></tr>';
+
+            return;
+        }
+
+
+        /* Display election information */
+
+        electionTitle.textContent = election.title;
+
+        electionInfo.textContent =
+            `Election ID: ${election.id} | ` +
+            `Cohort: ${election.cohort} | ` +
+            `Voting Method: ${election.election_type} | ` +
+            `Status: ${election.status}`;
+
+
+        /* Load political parties */
+
+        await loadParties();
+
+    } catch (error) {
+
+        console.error("Page initialization error:", error);
+
+        electionTitle.textContent =
+            "Unable to Load Election";
+
+        electionInfo.textContent =
+            error.message;
+
+        document.getElementById("registerCard").style.display =
+            "none";
+
+        partyCount.textContent =
+            "Election information could not be loaded.";
+
+        partyTableBody.innerHTML =
+            '<tr><td colspan="5">An error occurred while loading the election.</td></tr>';
+    }
+}
+
+
+/* ==================================================
+   6. LOAD REGISTERED POLITICAL PARTIES
+================================================== */
 
 async function loadParties() {
 
     if (!electionId) return;
 
-    const tbody = document.getElementById("partyTableBody");
+    const tbody =
+        document.getElementById("partyTableBody");
+
+    const partyCount =
+        document.getElementById("partyCount");
 
     tbody.innerHTML =
         '<tr><td colspan="5">Loading parties...</td></tr>';
@@ -416,7 +552,7 @@ async function loadParties() {
         tbody.innerHTML =
             '<tr><td colspan="5">Unable to load parties. Check database permissions.</td></tr>';
 
-        document.getElementById("partyCount").textContent =
+        partyCount.textContent =
             "Party records could not be retrieved.";
 
         return;
@@ -424,7 +560,7 @@ async function loadParties() {
 
     const parties = data || [];
 
-    document.getElementById("partyCount").textContent =
+    partyCount.textContent =
         `${parties.length} political party/parties registered`;
 
     if (parties.length === 0) {
@@ -443,6 +579,13 @@ async function loadParties() {
                     alt="Party logo">`
             : "No logo";
 
+        const status = String(
+            party.approval_status || "pending"
+        ).toLowerCase();
+
+        const safeStatus = ["pending", "approved", "rejected"]
+            .includes(status) ? status : "pending";
+
         return `
             <tr>
                 <td>${logo}</td>
@@ -451,8 +594,8 @@ async function loadParties() {
 
                 <td>${escapeHtml(party.party_abbreviation)}</td>
 
-                <td class="status ${escapeHtml(party.approval_status)}">
-                    ${escapeHtml(party.approval_status)}
+                <td class="status ${safeStatus}">
+                    ${escapeHtml(safeStatus)}
                 </td>
 
                 <td>
@@ -473,11 +616,9 @@ async function loadParties() {
 }
 
 
-/*
-==================================================
-5. REGISTER POLITICAL PARTY
-==================================================
-*/
+/* ==================================================
+   7. REGISTER POLITICAL PARTY
+================================================== */
 
 document.getElementById("partyForm").addEventListener(
     "submit",
@@ -485,13 +626,17 @@ document.getElementById("partyForm").addEventListener(
 
         event.preventDefault();
 
-        if (!electionId) {
-            alert("Election ID is missing.");
+        if (!electionId || !currentUser) {
+
+            alert("Election or administrator information is missing.");
             return;
         }
 
         const message =
             document.getElementById("partyMessage");
+
+        const submitButton =
+            this.querySelector('button[type="submit"]');
 
         const partyName =
             document.getElementById("partyName").value.trim();
@@ -506,21 +651,48 @@ document.getElementById("partyForm").addEventListener(
         const manifesto =
             document.getElementById("partyManifesto").value.trim();
 
+        if (!partyName || !abbreviation) {
+
+            message.style.color = "red";
+            message.textContent =
+                "Please enter the party name and abbreviation.";
+
+            return;
+        }
+
+        submitButton.disabled = true;
+
         message.style.color = "#172b50";
-        message.textContent = "Registering political party...";
+        message.textContent =
+            "Registering political party...";
 
-        const { error } = await db
-            .from("election_parties")
-            .insert([{
-                election_id: Number(electionId),
-                party_name: partyName,
-                party_abbreviation: abbreviation,
-                party_logo_url: logo || null,
-                manifesto: manifesto || null,
-                approval_status: "pending"
-            }]);
+        try {
 
-        if (error) {
+            const { error } = await db
+                .from("election_parties")
+                .insert([{
+                    election_id: Number(electionId),
+                    party_name: partyName,
+                    party_abbreviation: abbreviation,
+                    party_logo_url: logo || null,
+                    manifesto: manifesto || null,
+                    approval_status: "pending"
+                }]);
+
+            if (error) {
+                throw error;
+            }
+
+            message.style.color = "green";
+
+            message.textContent =
+                "Political party registered successfully and is awaiting approval.";
+
+            this.reset();
+
+            await loadParties();
+
+        } catch (error) {
 
             console.error("Party registration error:", error);
 
@@ -529,28 +701,29 @@ document.getElementById("partyForm").addEventListener(
             message.textContent =
                 "Unable to register party: " + error.message;
 
-            return;
+        } finally {
+
+            submitButton.disabled = false;
         }
-
-        message.style.color = "green";
-
-        message.textContent =
-            "Political party registered successfully and is awaiting approval.";
-
-        document.getElementById("partyForm").reset();
-
-        await loadParties();
     }
 );
 
 
-/*
-==================================================
-6. APPROVE OR REJECT PARTY
-==================================================
-*/
+/* ==================================================
+   8. APPROVE OR REJECT POLITICAL PARTY
+================================================== */
 
 async function updatePartyStatus(partyId, status) {
+
+    if (!electionId || !currentUser) {
+        alert("Election or administrator information is missing.");
+        return;
+    }
+
+    if (!["approved", "rejected"].includes(status)) {
+        alert("Invalid approval status.");
+        return;
+    }
 
     const confirmation = confirm(
         `Are you sure you want to ${status} this political party?`
@@ -560,13 +733,17 @@ async function updatePartyStatus(partyId, status) {
 
     const { error } = await db
         .from("election_parties")
-        .update({ approval_status: status })
+        .update({
+            approval_status: status
+        })
         .eq("id", partyId)
         .eq("election_id", electionId);
 
     if (error) {
 
-        alert("Unable to update party status: " + error.message);
+        alert(
+            "Unable to update party status: " + error.message
+        );
 
         console.error("Party status update error:", error);
 
@@ -579,11 +756,9 @@ async function updatePartyStatus(partyId, status) {
 }
 
 
-/*
-==================================================
-7. REFRESH BUTTON
-==================================================
-*/
+/* ==================================================
+   9. REFRESH PARTIES BUTTON
+================================================== */
 
 document.getElementById("refreshButton").addEventListener(
     "click",
@@ -591,11 +766,9 @@ document.getElementById("refreshButton").addEventListener(
 );
 
 
-/*
-==================================================
-8. HTML ESCAPING
-==================================================
-*/
+/* ==================================================
+   10. HTML ESCAPING
+================================================== */
 
 function escapeHtml(value) {
 
@@ -609,11 +782,9 @@ function escapeHtml(value) {
 }
 
 
-/*
-==================================================
-9. START PAGE
-==================================================
-*/
+/* ==================================================
+   11. START PAGE
+================================================== */
 
 initializePartyPage();
 
