@@ -867,7 +867,60 @@ createElectionForm.addEventListener("submit", async function(event) {
 
 });
 
+// =======================================
+// LOAD DASHBOARD STATISTICS FROM SUPABASE
+// =======================================
 
+async function loadDashboardStatistics() {
+
+    const candidateElement =
+        document.getElementById("totalCandidates");
+
+    const partyElement =
+        document.getElementById("totalParties");
+
+    const voterElement =
+        document.getElementById("totalVoters");
+
+    async function getCount(tableName, element) {
+
+        try {
+
+            const { count, error } = await electionSupabaseClient
+                .from(tableName)
+                .select("id", {
+                    count: "exact",
+                    head: true
+                });
+
+            if (error) {
+                throw error;
+            }
+
+            element.textContent = count ?? 0;
+
+        } catch (error) {
+
+            console.error(
+                "Unable to count " + tableName + ":",
+                error
+            );
+
+            element.textContent = "—";
+        }
+    }
+
+    await Promise.all([
+
+        getCount("election_candidates", candidateElement),
+
+        getCount("election_parties", partyElement),
+
+        getCount("election_voters", voterElement)
+
+    ]);
+}
+    
 // =======================================
 // LOAD SAVED ELECTIONS
 // =======================================
@@ -976,6 +1029,7 @@ async function loadSavedElections() {
 }
 
 
+
 // =======================================
 // INITIALIZE DASHBOARD
 // =======================================
@@ -988,7 +1042,10 @@ async function initializeElectionDashboard() {
         return;
     }
 
-    await loadSavedElections();
+    await Promise.all([
+        loadSavedElections(),
+        loadDashboardStatistics()
+    ]);
 
 }
 
