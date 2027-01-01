@@ -377,7 +377,8 @@ async function loadCandidates() {
                                 style="display:none"
                                 onchange="uploadCandidatePhoto(${Number(candidate.id)},this)">
                             <button class="photo-btn"
-                                id="photo-button-${Number(candidate.id)}"
+    data-has-photo="${candidate.candidate_photo_url ? "true" : "false"}"
+    id="photo-button-${Number(candidate.id)}"
                                 onclick="document.getElementById('photo-file-${Number(candidate.id)}').click()"
                                 ${isUploading ? "disabled" : ""}>
                                 ${isUploading ? "Uploading..." : (candidate.candidate_photo_url ? "Change Photo" : "Upload Photo")}
