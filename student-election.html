@@ -132,13 +132,15 @@ body {
 }
 
 .status.approved,
-.status.active {
+.status.active,
+.status.open {
   background: #e4f5eb;
   color: #176b3b;
 }
 
 .status.pending,
-.status.scheduled {
+.status.scheduled,
+.status.under_review {
   background: #fff4d8;
   color: #8a6500;
 }
@@ -146,11 +148,6 @@ body {
 .status.rejected {
   background: #fde8e8;
   color: #a32c2c;
-}
-
-.status.open {
-  background: #e4f0ff;
-  color: #174f91;
 }
 
 .panel {
@@ -287,6 +284,16 @@ input:focus, select:focus, textarea:focus {
   line-height: 1.5;
 }
 
+.party-logo {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+  border: 1px solid var(--ayli-border);
+  border-radius: 6px;
+  margin-bottom: 10px;
+  background: white;
+}
+
 .application-item {
   background: white;
   border: 1px solid var(--ayli-border);
@@ -360,10 +367,13 @@ input:focus, select:focus, textarea:focus {
   border-radius: 7px;
   padding: 12px;
   margin-top: 10px;
+}
+
+.vote-candidate.selectable {
   cursor: pointer;
 }
 
-.vote-candidate:hover {
+.vote-candidate.selectable:hover {
   border-color: var(--ayli-blue);
   background: #f7faff;
 }
@@ -463,12 +473,12 @@ hr {
     <h4>Important Election Guidelines</h4>
     <ul style="font-size:13px;line-height:1.8;color:#526176;">
       <li>Only active registered students belonging to the eligible cohort may participate.</li>
-      <li>Independent candidacy is not permitted in the AYLI political-party election system.</li>
-      <li>Students must belong to an approved political party before applying for an electoral position.</li>
-      <li>Party registration and candidate applications are subject to AYLI administration approval.</li>
-      <li>Submitting an application does not automatically make a student a candidate.</li>
+      <li>AYLI Cohort 13 candidates must belong to an approved political party.</li>
+      <li>Students vote individually for candidates, not for an entire political party.</li>
+      <li>Students may select one candidate for each electoral position.</li>
+      <li>Students may leave any position blank if they choose not to vote for that position.</li>
+      <li>Only approved candidates are eligible to appear on the official ballot.</li>
       <li>Each eligible student may submit only one ballot per election.</li>
-      <li>Students may leave positions blank if no approved candidate is available or if they choose not to vote for that position.</li>
       <li>Votes are submitted together as one ballot. Once submitted, a ballot cannot be changed.</li>
     </ul>
   </div>
@@ -476,10 +486,17 @@ hr {
 </main>
 
 <script>
+"use strict";
+
+// ================================================
+// SUPABASE CONFIGURATION
+// ================================================
+
 const SUPABASE_URL = "https://jutxahzlecbbphgxlouy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_3e7SrhjXjF6haRM7yWIv3A_XRj-nlYk";
 
 const { createClient } = supabase;
+
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const storedAyliId = localStorage.getItem("ayliCurrentStudentId");
@@ -498,6 +515,10 @@ let electionData = {
   voter_records: []
 };
 
+// ================================================
+// GENERAL HELPERS
+// ================================================
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -508,20 +529,81 @@ function escapeHTML(value) {
   })[character]);
 }
 
+function safeHttpUrl(value) {
+  if (!value) return "";
+
+  try {
+    const url = new URL(String(value));
+
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return url.href;
+    }
+  } catch {
+    return "";
+  }
+
+  return "";
+}
+
 function showMessage(element, message, type = "info") {
+  if (!element) return;
+
   element.className = "message " + type;
   element.textContent = message;
 }
 
 function hideMessage(element) {
+  if (!element) return;
+
   element.className = "message";
   element.textContent = "";
 }
 
 function statusBadge(status) {
-  const safe = escapeHTML(status || "unknown").toLowerCase();
-  return `<span class="status ${safe}">${safe.replaceAll("_", " ")}</span>`;
+  const rawStatus = String(status || "unknown")
+    .trim()
+    .toLowerCase();
+
+  const safeClass = rawStatus.replace(/[^a-z0-9_-]/g, "");
+
+  const displayStatus = rawStatus.replace(/_/g, " ");
+
+  return `
+    <span class="status ${safeClass}">
+      ${escapeHTML(displayStatus)}
+    </span>
+  `;
 }
+
+function formatDate(value) {
+  if (!value) return "Not specified";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not specified";
+  }
+
+  return date.toLocaleString("en-GB", {
+    timeZone: "Africa/Monrovia",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true
+  }) + " (Liberia time)";
+}
+
+function showGlobalError(message) {
+  const element = document.getElementById("globalMessage");
+
+  showMessage(element, message, "error");
+}
+
+// ================================================
+// EDGE FUNCTION REQUEST
+// ================================================
 
 async function callFunction(functionName, payload) {
   const response = await fetch(
@@ -541,17 +623,23 @@ async function callFunction(functionName, payload) {
 
   if (!response.ok) {
     throw new Error(
-      result.error || result.message || "The request could not be completed."
+      result.error ||
+      result.message ||
+      `The request to ${functionName} could not be completed.`
     );
   }
 
   return result;
 }
 
+// ================================================
+// ELECTION DATA HELPERS
+// ================================================
+
 function getMembership(electionId) {
   return electionData.memberships.find(item =>
     Number(item.election_id) === Number(electionId) &&
-    item.membership_status === "active"
+    String(item.membership_status || "").toLowerCase() === "active"
   );
 }
 
@@ -567,9 +655,18 @@ function getApplication(electionId) {
   );
 }
 
-function getPartyName(partyId) {
+function getParty(electionId, partyId) {
+  return electionData.parties.find(item =>
+    Number(item.id) === Number(partyId) &&
+    Number(item.election_id) === Number(electionId)
+  );
+}
+
+function getPartyName(partyId, electionId = null) {
   const party = electionData.parties.find(item =>
-    Number(item.id) === Number(partyId)
+    Number(item.id) === Number(partyId) &&
+    (electionId === null ||
+      Number(item.election_id) === Number(electionId))
   );
 
   return party
@@ -587,61 +684,200 @@ function getCandidatesForPosition(electionId, positionId) {
   return electionData.candidates.filter(candidate =>
     Number(candidate.election_id) === Number(electionId) &&
     Number(candidate.position_id) === Number(positionId) &&
-    candidate.approval_status === "approved"
+    String(candidate.approval_status || "").toLowerCase() === "approved"
   );
 }
+
+// ================================================
+// ELECTION TIME AND STATUS
+// ================================================
 
 function electionIsOpen(election) {
   const now = Date.now();
 
-  if (String(election.status).toLowerCase() !== "open") return false;
-
-  if (election.start_at && now < new Date(election.start_at).getTime()) {
+  if (
+    String(election.status || "").toLowerCase() !== "open"
+  ) {
     return false;
   }
 
-  if (election.end_at && now > new Date(election.end_at).getTime()) {
+  if (!election.start_at || !election.end_at) {
     return false;
   }
 
-  return true;
+  const start = new Date(election.start_at).getTime();
+  const end = new Date(election.end_at).getTime();
+
+  if (
+    Number.isNaN(start) ||
+    Number.isNaN(end) ||
+    end <= start
+  ) {
+    return false;
+  }
+
+  return now >= start && now <= end;
 }
 
-function formatDate(value) {
-  if (!value) return "Not specified";
+// Applications must follow the separate nomination period.
+// Election voting dates must not automatically reopen applications.
+function nominationIsOpen(election) {
+  const now = Date.now();
 
-  const date = new Date(value);
+  if (!election.nomination_start_at || !election.nomination_end_at) {
+    return false;
+  }
 
-  if (Number.isNaN(date.getTime())) return "Not specified";
+  const start = new Date(election.nomination_start_at).getTime();
+  const end = new Date(election.nomination_end_at).getTime();
 
-  return date.toLocaleString();
+  if (
+    Number.isNaN(start) ||
+    Number.isNaN(end) ||
+    end <= start
+  ) {
+    return false;
+  }
+
+  return now >= start && now <= end;
 }
+
+// ================================================
+// STUDENT INFORMATION
+// ================================================
 
 function renderStudent() {
   const container = document.getElementById("studentInfo");
 
+  if (!currentStudent) return;
+
   container.innerHTML = `
-    <h2>Welcome, ${escapeHTML(currentStudent.first_name)}
-      ${escapeHTML(currentStudent.last_name)}</h2>
+    <h2>
+      Welcome, ${escapeHTML(currentStudent.first_name)}
+      ${escapeHTML(currentStudent.last_name)}
+    </h2>
+
     <div class="student-details">
-      <span><strong>AYLI ID:</strong> ${escapeHTML(currentStudent.ayli_id)}</span>
-      <span><strong>Cohort:</strong> ${escapeHTML(currentStudent.cohort)}</span>
-      <span><strong>Chapter:</strong> ${escapeHTML(currentStudent.chapter || "Not specified")}</span>
-      <span><strong>Status:</strong> ${statusBadge("active")}</span>
+      <span>
+        <strong>AYLI ID:</strong>
+        ${escapeHTML(currentStudent.ayli_id)}
+      </span>
+
+      <span>
+        <strong>Cohort:</strong>
+        ${escapeHTML(currentStudent.cohort)}
+      </span>
+
+      <span>
+        <strong>Chapter:</strong>
+        ${escapeHTML(currentStudent.chapter || "Not specified")}
+      </span>
+
+      <span>
+        <strong>Status:</strong>
+        ${statusBadge("active")}
+      </span>
     </div>
   `;
 }
 
 // ================================================
-// INDIVIDUAL VOTING INTERFACE
+// CANDIDATE DISPLAY
+// ================================================
+
+function renderCandidateCard(candidate, electionId, allowVoting) {
+  const candidateStudent = candidate.student || {};
+
+  const candidateName = [
+    candidateStudent.first_name,
+    candidateStudent.last_name
+  ].filter(Boolean).join(" ") || "Candidate";
+
+  const partyName = getPartyName(
+    candidate.party_id,
+    electionId
+  );
+
+  const photoUrl = safeHttpUrl(candidate.candidate_photo_url);
+
+  const photo = photoUrl
+    ? `
+      <img
+        class="vote-candidate-photo"
+        src="${escapeHTML(photoUrl)}"
+        alt="${escapeHTML(candidateName)}"
+        loading="lazy"
+        onerror="this.style.display='none'"
+      >
+    `
+    : "";
+
+  const radio = allowVoting
+    ? `
+      <input
+        type="radio"
+        name="vote-position-${electionId}-${Number(candidate.position_id)}"
+        value="${Number(candidate.id)}"
+        data-position="${Number(candidate.position_id)}"
+        aria-label="Vote for ${escapeHTML(candidateName)}"
+      >
+    `
+    : "";
+
+  return `
+    <label class="vote-candidate ${allowVoting ? "selectable" : ""}">
+      ${radio}
+
+      <div class="vote-candidate-details">
+        <strong>${escapeHTML(candidateName)}</strong>
+
+        <p>
+          <strong>AYLI ID:</strong>
+          ${escapeHTML(candidateStudent.ayli_id || "Not available")}
+        </p>
+
+        <p>
+          <strong>Political Party:</strong>
+          ${escapeHTML(partyName)}
+        </p>
+
+        <p>
+          <strong>Chapter:</strong>
+          ${escapeHTML(candidateStudent.chapter || "Not specified")}
+        </p>
+
+        ${
+          candidate.candidate_statement
+            ? `<p>${escapeHTML(candidate.candidate_statement)}</p>`
+            : ""
+        }
+      </div>
+
+      ${photo}
+    </label>
+  `;
+}
+
+// ================================================
+// INDIVIDUAL VOTING AND CANDIDATE DISPLAY
 // ================================================
 
 function renderVotingPanel(election, positions, isOpen) {
   const electionId = Number(election.id);
-  const electionType = String(election.election_type || "").toLowerCase();
+
+  const electionType = String(
+    election.election_type || ""
+  ).toLowerCase();
 
   if (!["individual", "both"].includes(electionType)) {
-    return "";
+    return `
+      <div class="vote-panel">
+        <h4>Student Voting</h4>
+        <div class="message info">
+          This election does not use individual candidate voting.
+        </div>
+      </div>
+    `;
   }
 
   const voterRecord = getVoterRecord(electionId);
@@ -650,42 +886,20 @@ function renderVotingPanel(election, positions, isOpen) {
     return `
       <div class="vote-panel">
         <h4>Student Voting</h4>
+
         <div class="message error">
-          Your voter registration could not be verified. Please refresh the page
-          or contact AYLI administration.
+          Your voter registration could not be verified.
+          Please refresh the page or contact AYLI administration.
         </div>
       </div>
     `;
   }
 
-  if (voterRecord.has_voted) {
-    return `
-      <div class="vote-panel">
-        <h4>Student Voting</h4>
-        <div class="message success">
-          Your ballot has already been submitted successfully.
-          You cannot vote again in this election.
-        </div>
-        <p class="note">
-          <strong>Submission date:</strong>
-          ${formatDate(voterRecord.voted_at)}
-        </p>
-      </div>
-    `;
-  }
+  const hasVoted = voterRecord.has_voted === true;
 
-  if (!isOpen) {
-    return `
-      <div class="vote-panel">
-        <h4>Student Voting</h4>
-        <div class="message info">
-          Voting is not currently open. You will be able to submit your ballot
-          during the official election period.
-        </div>
-      </div>
-    `;
-  }
+  const allowVoting = isOpen && !hasVoted;
 
+  // Always display approved candidates, including before election day.
   const positionsWithCandidates = positions.map(position => {
     const candidates = getCandidatesForPosition(
       electionId,
@@ -693,59 +907,32 @@ function renderVotingPanel(election, positions, isOpen) {
     );
 
     const candidateOptions = candidates.length
-      ? candidates.map(candidate => {
-          const candidateStudent = candidate.student || {};
-          const candidateName = [
-            candidateStudent.first_name,
-            candidateStudent.last_name
-          ].filter(Boolean).join(" ") || "Candidate";
-
-          const partyName = getPartyName(candidate.party_id);
-
-          const photo = candidate.candidate_photo_url
-            ? `<img class="vote-candidate-photo"
-                src="${escapeHTML(candidate.candidate_photo_url)}"
-                alt="Candidate photograph"
-                loading="lazy"
-                onerror="this.style.display='none'">`
-            : "";
-
-          return `
-            <label class="vote-candidate">
-              <input
-                type="radio"
-                name="vote-position-${electionId}-${Number(position.id)}"
-                value="${Number(candidate.id)}"
-                data-position="${Number(position.id)}"
-              >
-
-              <div class="vote-candidate-details">
-                <strong>${escapeHTML(candidateName)}</strong>
-                <p>AYLI ID: ${escapeHTML(candidateStudent.ayli_id || "Not available")}</p>
-                <p>Party: ${escapeHTML(partyName)}</p>
-                <p>Chapter: ${escapeHTML(candidateStudent.chapter || "Not specified")}</p>
-                ${candidate.candidate_statement
-                  ? `<p>${escapeHTML(candidate.candidate_statement)}</p>`
-                  : ""}
-              </div>
-
-              ${photo}
-            </label>
-          `;
-        }).join("")
+      ? candidates.map(candidate =>
+          renderCandidateCard(
+            candidate,
+            electionId,
+            allowVoting
+          )
+        ).join("")
       : `
         <div class="message info">
           No approved candidate is currently available for this position.
-          You may leave this position blank.
+          You may leave this position blank when voting.
         </div>
       `;
 
     return `
       <div class="vote-position">
         <h5>${escapeHTML(position.position_name)}</h5>
+
         <p class="note">
-          Select one candidate or leave this position blank.
+          ${
+            allowVoting
+              ? "Select one candidate or leave this position blank."
+              : "Approved candidate information."
+          }
         </p>
+
         ${candidateOptions}
       </div>
     `;
@@ -755,18 +942,78 @@ function renderVotingPanel(election, positions, isOpen) {
     getCandidatesForPosition(electionId, position.id).length > 0
   );
 
-  if (!positions.length || !hasCandidates) {
+  if (hasVoted) {
     return `
       <div class="vote-panel">
         <h4>Student Voting</h4>
+
+        <div class="message success">
+          Your ballot has already been submitted successfully.
+          You cannot vote again in this election.
+        </div>
+
+        <p class="note">
+          <strong>Submission date:</strong>
+          ${formatDate(voterRecord.voted_at)}
+        </p>
+
+        <hr>
+
+        <h4>Approved Candidates</h4>
+
+        ${positionsWithCandidates || `
+          <div class="empty-state">
+            No electoral positions are available.
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  if (!positions.length) {
+    return `
+      <div class="vote-panel">
+        <h4>Student Voting</h4>
+
         <div class="message info">
-          Voting options are not yet available because no approved candidates
-          have been listed for this election.
+          Electoral positions have not yet been configured.
         </div>
       </div>
     `;
   }
 
+  if (!hasCandidates) {
+    return `
+      <div class="vote-panel">
+        <h4>Student Voting</h4>
+
+        <div class="message info">
+          No approved candidates have been listed for this election yet.
+          Voting options will become available when approved candidates are listed.
+        </div>
+      </div>
+    `;
+  }
+
+  // Election is scheduled or outside its official voting period.
+  // Candidates remain visible, but students cannot vote.
+  if (!isOpen) {
+    return `
+      <div class="vote-panel">
+        <h4>Approved Candidates</h4>
+
+        <div class="message info">
+          Voting is not currently open. You can review the approved candidates
+          and their political-party affiliations here. Ballot submission will
+          become available during the official election period.
+        </div>
+
+        ${positionsWithCandidates}
+      </div>
+    `;
+  }
+
+  // Official voting interface.
   return `
     <div class="vote-panel">
       <h4>Official Student Ballot</h4>
@@ -783,15 +1030,18 @@ function renderVotingPanel(election, positions, isOpen) {
       </div>
 
       <form class="voting-form" data-election="${electionId}">
+
         ${positionsWithCandidates}
 
         <div class="vote-summary">
           <strong>Before submitting:</strong>
+
           <ul>
             <li>You may select only one candidate per position.</li>
             <li>Positions without candidates may remain blank.</li>
             <li>You must select at least one candidate to submit your ballot.</li>
             <li>Your ballot is submitted as one transaction.</li>
+            <li>You cannot change your ballot after submission.</li>
           </ul>
         </div>
 
@@ -800,10 +1050,15 @@ function renderVotingPanel(election, positions, isOpen) {
         <button type="submit" class="btn btn-gold">
           Review and Submit My Ballot
         </button>
+
       </form>
     </div>
   `;
 }
+
+// ================================================
+// ATTACH VOTING FORMS
+// ================================================
 
 function attachVotingForms() {
   document.querySelectorAll(".voting-form").forEach(form => {
@@ -811,8 +1066,14 @@ function attachVotingForms() {
       event.preventDefault();
 
       const electionId = Number(form.dataset.election);
-      const message = document.getElementById(`vote-message-${electionId}`);
-      const button = form.querySelector("button[type='submit']");
+
+      const message = document.getElementById(
+        `vote-message-${electionId}`
+      );
+
+      const button = form.querySelector(
+        "button[type='submit']"
+      );
 
       const selectedInputs = form.querySelectorAll(
         'input[type="radio"]:checked'
@@ -832,6 +1093,19 @@ function attachVotingForms() {
         return;
       }
 
+      const uniquePositions = new Set(
+        selections.map(item => item.position_id)
+      );
+
+      if (uniquePositions.size !== selections.length) {
+        showMessage(
+          message,
+          "Only one candidate may be selected for each position.",
+          "error"
+        );
+        return;
+      }
+
       const confirmed = window.confirm(
         "Are you sure you want to submit your ballot? You can vote only once, and your selections cannot be changed after submission."
       );
@@ -841,42 +1115,97 @@ function attachVotingForms() {
       button.disabled = true;
       button.textContent = "Submitting ballot...";
 
+      form.querySelectorAll("input").forEach(input => {
+        input.disabled = true;
+      });
+
       try {
-        const result = await callFunction("ayli-student-vote", {
-          ayli_id: currentStudent.ayli_id,
-          password: storedPassword,
-          election_id: electionId,
-          selections
-        });
+        const result = await callFunction(
+          "ayli-student-vote",
+          {
+            ayli_id: currentStudent.ayli_id,
+            password: storedPassword,
+            election_id: electionId,
+            selections
+          }
+        );
 
         if (!result.success) {
-          throw new Error(result.error || "Your ballot could not be submitted.");
+          throw new Error(
+            result.error || "Your ballot could not be submitted."
+          );
         }
 
+        // Reload authoritative voter status from Supabase.
+        await refreshElectionData(false);
+
         showMessage(
-          message,
-          `Your ballot has been submitted successfully. ${result.votes_submitted} vote(s) recorded. Thank you for participating.`,
+          document.getElementById("globalMessage"),
+          `Your ballot has been submitted successfully. ${Number(result.votes_submitted || selections.length)} vote(s) recorded. Thank you for participating.`,
           "success"
         );
 
-        form.querySelectorAll("input").forEach(input => {
-          input.disabled = true;
-        });
-
-        button.textContent = "Ballot Submitted";
-        button.disabled = true;
-
-        // Refresh the election information to retrieve the
-        // authoritative voting status from the server.
-        await refreshElectionData(false);
-
       } catch (error) {
         showMessage(message, error.message, "error");
+
         button.disabled = false;
         button.textContent = "Review and Submit My Ballot";
+
+        form.querySelectorAll("input").forEach(input => {
+          input.disabled = false;
+        });
       }
     });
   });
+}
+
+// ================================================
+// RENDER APPROVED POLITICAL PARTIES
+// ================================================
+
+function renderPartyCards(parties) {
+  if (!parties.length) {
+    return `
+      <div class="empty-state">
+        No approved political parties are available yet.
+      </div>
+    `;
+  }
+
+  return parties.map(party => {
+    const logoUrl = safeHttpUrl(party.party_logo_url);
+
+    return `
+      <div class="party-item">
+
+        ${
+          logoUrl
+            ? `
+              <img
+                class="party-logo"
+                src="${escapeHTML(logoUrl)}"
+                alt="${escapeHTML(party.party_name)} logo"
+                loading="lazy"
+                onerror="this.style.display='none'"
+              >
+            `
+            : ""
+        }
+
+        <strong>
+          ${escapeHTML(party.party_name)}
+          (${escapeHTML(party.party_abbreviation)})
+        </strong>
+
+        <p>
+          ${escapeHTML(party.manifesto || "No manifesto provided.")}
+        </p>
+
+        <p>${statusBadge(party.approval_status)}</p>
+
+      </div>
+    `;
+  }).join("");
 }
 
 // ================================================
@@ -897,31 +1226,35 @@ function renderElections() {
 
   container.innerHTML = electionData.elections.map(election => {
     const id = Number(election.id);
-    const type = String(election.election_type || "").toLowerCase();
 
-    const positions = electionData.positions.filter(p =>
-      Number(p.election_id) === id
+    const type = String(
+      election.election_type || ""
+    ).toLowerCase();
+
+    const positions = electionData.positions.filter(position =>
+      Number(position.election_id) === id
     );
 
-    const parties = electionData.parties.filter(p =>
-      Number(p.election_id) === id
+    const parties = electionData.parties.filter(party =>
+      Number(party.election_id) === id
     );
 
     const membership = getMembership(id);
     const ownParty = getOwnParty(id);
     const application = getApplication(id);
-    const isOpen = electionIsOpen(election);
-    const supportsParties = ["party", "both"].includes(type);
 
-    const partyCards = parties.length
-      ? parties.map(party => `
-          <div class="party-item">
-            <strong>${escapeHTML(party.party_name)}
-              (${escapeHTML(party.party_abbreviation)})</strong>
-            <p>${escapeHTML(party.manifesto || "No manifesto provided.")}</p>
-          </div>
-        `).join("")
-      : `<div class="empty-state">No approved political parties are available yet.</div>`;
+    const isOpen = electionIsOpen(election);
+    const nominationOpen = nominationIsOpen(election);
+
+    // The voting method does not determine whether party affiliations
+    // are displayed. Individual voting can still have party-affiliated candidates.
+    const partySystemEnabled = [
+      "individual",
+      "party",
+      "both"
+    ].includes(type);
+
+    const partyCards = renderPartyCards(parties);
 
     const positionOptions = positions.map(position => `
       <option value="${Number(position.id)}">
@@ -929,12 +1262,42 @@ function renderElections() {
       </option>
     `).join("");
 
+    // ============================================
+    // PARTY REGISTRATION
+    // ============================================
+
     let partyRegistration = "";
 
-    if (supportsParties && !ownParty && isOpen) {
+    if (ownParty) {
+      partyRegistration = `
+        <div class="panel">
+          <h4>Your Political Party Registration</h4>
+
+          <p>
+            <strong>${escapeHTML(ownParty.party_name)}</strong>
+          </p>
+
+          <p>
+            Party abbreviation:
+            ${escapeHTML(ownParty.party_abbreviation)}
+          </p>
+
+          <p>
+            Registration status:
+            ${statusBadge(ownParty.approval_status)}
+          </p>
+
+          <p class="note">
+            Your party membership and candidate eligibility depend
+            on the administrator's decision.
+          </p>
+        </div>
+      `;
+    } else if (partySystemEnabled && nominationOpen) {
       partyRegistration = `
         <div class="panel">
           <h4>Register a New Political Party</h4>
+
           <p class="note">
             The applicant and proposed party leader must be two different
             active students from the eligible cohort. Both will be recorded
@@ -942,37 +1305,65 @@ function renderElections() {
           </p>
 
           <form class="party-form" data-election="${id}">
+
             <div class="form-grid">
+
               <div class="form-group">
                 <label>Proposed Political Party Name *</label>
-                <input name="party_name" required maxlength="150">
+                <input
+                  name="party_name"
+                  required
+                  maxlength="150"
+                >
               </div>
 
               <div class="form-group">
                 <label>Party Abbreviation *</label>
-                <input name="party_abbreviation" required maxlength="20">
+                <input
+                  name="party_abbreviation"
+                  required
+                  maxlength="20"
+                >
               </div>
 
               <div class="form-group">
                 <label>Proposed Leader's AYLI Student ID *</label>
-                <input name="proposed_leader_ayli_id" required>
+                <input
+                  name="proposed_leader_ayli_id"
+                  required
+                >
               </div>
 
               <div class="form-group">
                 <label>Party Logo URL (Optional)</label>
-                <input name="party_logo_url" type="url">
+                <input
+                  name="party_logo_url"
+                  type="url"
+                >
               </div>
 
               <div class="form-group full">
                 <label>Political Party Manifesto *</label>
-                <textarea name="manifesto" required maxlength="5000"
-                  placeholder="Explain the party's vision, mission, objectives and leadership commitments."></textarea>
+
+                <textarea
+                  name="manifesto"
+                  required
+                  maxlength="5000"
+                  placeholder="Explain the party's vision, mission, objectives and leadership commitments."
+                ></textarea>
               </div>
 
               <div class="form-group full">
                 <label>Confirm Your Student Password *</label>
-                <input name="password" type="password" required autocomplete="current-password">
+
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                >
               </div>
+
             </div>
 
             <div class="message" id="party-message-${id}"></div>
@@ -980,67 +1371,96 @@ function renderElections() {
             <button class="btn btn-gold" type="submit">
               Submit Political Party Registration
             </button>
+
           </form>
         </div>
       `;
-    } else if (ownParty) {
-      partyRegistration = `
-        <div class="panel">
-          <h4>Your Political Party Registration</h4>
-          <p><strong>${escapeHTML(ownParty.party_name)}</strong></p>
-          <p>Party abbreviation: ${escapeHTML(ownParty.party_abbreviation)}</p>
-          <p>Registration status: ${statusBadge(ownParty.approval_status)}</p>
-          <p class="note">Your party membership and candidate eligibility depend on the administrator's decision.</p>
-        </div>
-      `;
-    } else if (!supportsParties) {
-      partyRegistration = `
-        <div class="message info">
-          This election is not configured for political-party candidates.
-          Contact AYLI administration for clarification.
-        </div>
-      `;
     }
+
+    // ============================================
+    // PARTY MEMBERSHIP INFORMATION
+    // ============================================
 
     let membershipPanel = "";
 
     if (membership) {
       membershipPanel = `
         <div class="message success">
-          You are an active member of ${escapeHTML(getPartyName(membership.party_id))}.
-          You may apply for an electoral position.
+          You are an active member of
+          ${escapeHTML(getPartyName(membership.party_id, id))}.
+          Your party membership is approved.
         </div>
       `;
     } else if (ownParty) {
       membershipPanel = `
         <div class="message info">
-          Your party registration or membership is awaiting administrator approval.
-          Candidate applications will become available after your membership is approved.
+          Your party registration or membership is awaiting administrator
+          approval. Candidate applications will become available when
+          your membership is approved and the nomination period is open.
         </div>
       `;
-    } else if (supportsParties) {
+    } else if (partySystemEnabled && nominationOpen) {
       membershipPanel = `
         <div class="message info">
-          You must register with an approved political party before applying as a candidate.
+          You must belong to an approved political party before applying
+          for an electoral position.
         </div>
       `;
     }
 
+    // ============================================
+    // CANDIDATE APPLICATION
+    // ============================================
+
     let candidatePanel = "";
 
-    if (supportsParties && membership && !application && isOpen) {
+    if (application) {
+      candidatePanel = `
+        <div class="panel">
+          <h4>Your Candidate Application</h4>
+
+          <p>
+            Application status:
+            ${statusBadge(application.approval_status)}
+          </p>
+
+          <p>
+            Party:
+            ${escapeHTML(getPartyName(application.party_id, id))}
+          </p>
+
+          <p>
+            Statement:
+            ${escapeHTML(application.candidate_statement || "Not provided")}
+          </p>
+
+          <p class="note">
+            Your application has already been submitted. Contact AYLI
+            administration if you need assistance.
+          </p>
+        </div>
+      `;
+    } else if (
+      partySystemEnabled &&
+      membership &&
+      nominationOpen
+    ) {
       candidatePanel = `
         <div class="panel">
           <h4>Apply for an Electoral Position</h4>
+
           <p class="note">
             You can submit only one candidate application per election.
             Your application will be reviewed by AYLI administration.
           </p>
 
           <form class="candidate-form" data-election="${id}">
+
             <div class="form-grid">
+
               <div class="form-group full">
                 <label>Select Electoral Position *</label>
+
                 <select name="position_id" required>
                   <option value="">Choose a position</option>
                   ${positionOptions}
@@ -1049,20 +1469,35 @@ function renderElections() {
 
               <div class="form-group full">
                 <label>Candidate Statement</label>
-                <textarea name="candidate_statement" maxlength="5000"
-                  placeholder="Introduce yourself and explain your vision for the position."></textarea>
+
+                <textarea
+                  name="candidate_statement"
+                  maxlength="5000"
+                  placeholder="Introduce yourself and explain your vision for the position."
+                ></textarea>
               </div>
 
               <div class="form-group full">
                 <label>Candidate Photograph URL (Optional)</label>
-                <input name="candidate_photo_url" type="url"
-                  placeholder="https://example.com/photo.jpg">
+
+                <input
+                  name="candidate_photo_url"
+                  type="url"
+                  placeholder="https://example.com/photo.jpg"
+                >
               </div>
 
               <div class="form-group full">
                 <label>Confirm Your Student Password *</label>
-                <input name="password" type="password" required autocomplete="current-password">
+
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                >
               </div>
+
             </div>
 
             <div class="message" id="candidate-message-${id}"></div>
@@ -1070,33 +1505,39 @@ function renderElections() {
             <button class="btn" type="submit">
               Submit Candidate Application
             </button>
+
           </form>
         </div>
       `;
-    } else if (application) {
-      candidatePanel = `
-        <div class="panel">
-          <h4>Your Candidate Application</h4>
-          <p>Application status: ${statusBadge(application.approval_status)}</p>
-          <p>Party: ${escapeHTML(getPartyName(application.party_id))}</p>
-          <p>Statement: ${escapeHTML(application.candidate_statement || "Not provided")}</p>
-          <p class="note">
-            Your application has already been submitted. Contact AYLI administration
-            if you need assistance.
-          </p>
-        </div>
-      `;
-    } else if (!isOpen) {
+    } else if (!application && !nominationOpen) {
       candidatePanel = `
         <div class="message info">
           Candidate applications are not currently being accepted.
+          You may review the approved candidates listed above.
+        </div>
+      `;
+    } else if (!membership && partySystemEnabled) {
+      candidatePanel = `
+        <div class="message info">
+          You must have an approved political party membership before
+          applying for an electoral position.
         </div>
       `;
     }
 
+    // ============================================
+    // ELECTORAL POSITIONS
+    // ============================================
+
     const positionsList = positions.length
-      ? positions.map(p => `<li>${escapeHTML(p.position_name)}</li>`).join("")
+      ? positions.map(position => `
+          <li>${escapeHTML(position.position_name)}</li>
+        `).join("")
       : "<li>Positions have not yet been announced.</li>";
+
+    // ============================================
+    // VOTING PANEL
+    // ============================================
 
     const votingPanel = renderVotingPanel(
       election,
@@ -1104,41 +1545,68 @@ function renderElections() {
       isOpen
     );
 
+    // ============================================
+    // COMPLETE ELECTION CARD
+    // ============================================
+
     return `
       <article class="election-card">
+
         <h3>${escapeHTML(election.title)}</h3>
+
         <p class="election-description">
-          ${escapeHTML(election.description || "No election description provided.")}
+          ${escapeHTML(
+            election.description ||
+            "No election description provided."
+          )}
         </p>
 
         <p>
           ${statusBadge(election.status)}
-          <span class="status">${escapeHTML(election.election_type)}</span>
+
+          <span class="status">
+            ${escapeHTML(election.election_type || "Not specified")}
+          </span>
         </p>
 
         <p class="note">
-          <strong>Election starts:</strong> ${formatDate(election.start_at)}<br>
-          <strong>Election ends:</strong> ${formatDate(election.end_at)}
+          <strong>Election starts:</strong>
+          ${formatDate(election.start_at)}
+          <br>
+
+          <strong>Election ends:</strong>
+          ${formatDate(election.end_at)}
         </p>
 
         <hr>
 
         <h4 style="color:#123b70;">Electoral Positions</h4>
+
         <ul style="font-size:13px;line-height:1.8;">
           ${positionsList}
         </ul>
 
+        <hr>
+
+        <h4 style="color:#123b70;">Approved Political Parties</h4>
+
+        <p class="note">
+          These are the approved political parties participating in this election.
+          Students vote for individual candidates, not for an entire party.
+        </p>
+
+        <div class="party-list">
+          ${partyCards}
+        </div>
+
         ${votingPanel}
 
-        ${supportsParties ? `
-          <hr>
-          <h4 style="color:#123b70;">Approved Political Parties</h4>
-          <div class="party-list">${partyCards}</div>
-        ` : ""}
-
         ${partyRegistration}
+
         ${membershipPanel}
+
         ${candidatePanel}
+
       </article>
     `;
   }).join("");
@@ -1149,7 +1617,7 @@ function renderElections() {
 }
 
 // ================================================
-// CANDIDATE APPLICATIONS
+// MY CANDIDATE APPLICATIONS
 // ================================================
 
 function renderApplications() {
@@ -1165,24 +1633,57 @@ function renderApplications() {
   }
 
   container.innerHTML = electionData.applications.map(application => {
-    const election = electionData.elections.find(e =>
-      Number(e.id) === Number(application.election_id)
+    const election = electionData.elections.find(item =>
+      Number(item.id) === Number(application.election_id)
     );
 
-    const position = electionData.positions.find(p =>
-      Number(p.id) === Number(application.position_id)
+    const position = electionData.positions.find(item =>
+      Number(item.id) === Number(application.position_id)
     );
 
     return `
       <div class="application-item">
-        <strong>${escapeHTML(election?.title || "AYLI Election")}</strong>
-        <p>Position: ${escapeHTML(position?.position_name || "Position")}</p>
-        <p>Political Party: ${escapeHTML(getPartyName(application.party_id))}</p>
-        <p>Application status: ${statusBadge(application.approval_status)}</p>
-        <p class="note">Submitted: ${formatDate(application.created_at)}</p>
-        ${application.review_notes
-          ? `<p class="note">Administrator's note: ${escapeHTML(application.review_notes)}</p>`
-          : ""}
+
+        <strong>
+          ${escapeHTML(election?.title || "AYLI Election")}
+        </strong>
+
+        <p>
+          Position:
+          ${escapeHTML(position?.position_name || "Position")}
+        </p>
+
+        <p>
+          Political Party:
+          ${escapeHTML(
+            getPartyName(
+              application.party_id,
+              application.election_id
+            )
+          )}
+        </p>
+
+        <p>
+          Application status:
+          ${statusBadge(application.approval_status)}
+        </p>
+
+        <p class="note">
+          Submitted:
+          ${formatDate(application.created_at)}
+        </p>
+
+        ${
+          application.review_notes
+            ? `
+              <p class="note">
+                Administrator's note:
+                ${escapeHTML(application.review_notes)}
+              </p>
+            `
+            : ""
+        }
+
       </div>
     `;
   }).join("");
@@ -1198,23 +1699,54 @@ function attachPartyForms() {
       event.preventDefault();
 
       const electionId = Number(form.dataset.election);
-      const message = document.getElementById(`party-message-${electionId}`);
+
+      const message = document.getElementById(
+        `party-message-${electionId}`
+      );
+
       const button = form.querySelector("button");
+
       const values = new FormData(form);
 
       const payload = {
         ayli_id: currentStudent.ayli_id,
-        password: values.get("password"),
-        proposed_leader_ayli_id: String(values.get("proposed_leader_ayli_id") || "").trim(),
+
+        password: String(
+          values.get("password") || ""
+        ),
+
+        proposed_leader_ayli_id: String(
+          values.get("proposed_leader_ayli_id") || ""
+        ).trim(),
+
         election_id: electionId,
-        party_name: String(values.get("party_name") || "").trim(),
-        party_abbreviation: String(values.get("party_abbreviation") || "").trim(),
-        party_logo_url: String(values.get("party_logo_url") || "").trim(),
-        manifesto: String(values.get("manifesto") || "").trim()
+
+        party_name: String(
+          values.get("party_name") || ""
+        ).trim(),
+
+        party_abbreviation: String(
+          values.get("party_abbreviation") || ""
+        ).trim(),
+
+        party_logo_url: String(
+          values.get("party_logo_url") || ""
+        ).trim(),
+
+        manifesto: String(
+          values.get("manifesto") || ""
+        ).trim()
       };
 
-      if (payload.proposed_leader_ayli_id.toUpperCase() === currentStudent.ayli_id.toUpperCase()) {
-        showMessage(message, "The proposed party leader must be a different student from the applicant.", "error");
+      if (
+        payload.proposed_leader_ayli_id.toUpperCase() ===
+        currentStudent.ayli_id.toUpperCase()
+      ) {
+        showMessage(
+          message,
+          "The proposed party leader must be a different student from the applicant.",
+          "error"
+        );
         return;
       }
 
@@ -1227,18 +1759,25 @@ function attachPartyForms() {
           payload
         );
 
+        if (result.success === false) {
+          throw new Error(
+            result.error ||
+            "Your political party registration could not be submitted."
+          );
+        }
+
+        await refreshElectionData(false);
+
         showMessage(
-          message,
-          result.message || "Your political party registration was submitted successfully.",
+          document.getElementById("globalMessage"),
+          result.message ||
+          "Your political party registration was submitted successfully.",
           "success"
         );
 
-        form.reset();
-
-        await refreshElectionData(false);
       } catch (error) {
         showMessage(message, error.message, "error");
-      } finally {
+
         button.disabled = false;
         button.textContent = "Submit Political Party Registration";
       }
@@ -1256,25 +1795,69 @@ function attachCandidateForms() {
       event.preventDefault();
 
       const electionId = Number(form.dataset.election);
-      const message = document.getElementById(`candidate-message-${electionId}`);
+
+      const message = document.getElementById(
+        `candidate-message-${electionId}`
+      );
+
       const button = form.querySelector("button");
+
       const values = new FormData(form);
+
       const membership = getMembership(electionId);
 
       if (!membership) {
-        showMessage(message, "You must have an approved party membership before applying.", "error");
+        showMessage(
+          message,
+          "You must have an approved party membership before applying.",
+          "error"
+        );
+        return;
+      }
+
+      const photoUrl = String(
+        values.get("candidate_photo_url") || ""
+      ).trim();
+
+      if (photoUrl && !safeHttpUrl(photoUrl)) {
+        showMessage(
+          message,
+          "Please enter a valid HTTP or HTTPS photograph URL.",
+          "error"
+        );
         return;
       }
 
       const payload = {
         ayli_id: currentStudent.ayli_id,
-        password: values.get("password"),
+
+        password: String(
+          values.get("password") || ""
+        ),
+
         election_id: electionId,
-        position_id: Number(values.get("position_id")),
+
+        position_id: Number(
+          values.get("position_id")
+        ),
+
         party_id: Number(membership.party_id),
-        candidate_statement: String(values.get("candidate_statement") || "").trim(),
-        candidate_photo_url: String(values.get("candidate_photo_url") || "").trim()
+
+        candidate_statement: String(
+          values.get("candidate_statement") || ""
+        ).trim(),
+
+        candidate_photo_url: photoUrl
       };
+
+      if (!payload.position_id) {
+        showMessage(
+          message,
+          "Please select an electoral position.",
+          "error"
+        );
+        return;
+      }
 
       button.disabled = true;
       button.textContent = "Submitting...";
@@ -1285,18 +1868,25 @@ function attachCandidateForms() {
           payload
         );
 
+        if (result.success === false) {
+          throw new Error(
+            result.error ||
+            "Your candidate application could not be submitted."
+          );
+        }
+
+        await refreshElectionData(false);
+
         showMessage(
-          message,
-          result.message || "Your candidate application was submitted successfully.",
+          document.getElementById("globalMessage"),
+          result.message ||
+          "Your candidate application was submitted successfully.",
           "success"
         );
 
-        form.reset();
-
-        await refreshElectionData(false);
       } catch (error) {
         showMessage(message, error.message, "error");
-      } finally {
+
         button.disabled = false;
         button.textContent = "Submit Candidate Application";
       }
@@ -1311,18 +1901,32 @@ function attachCandidateForms() {
 async function refreshElectionData(showLoading = true) {
   const container = document.getElementById("electionsContainer");
 
+  if (!currentStudent || !storedPassword) {
+    throw new Error("Your student login session could not be verified.");
+  }
+
   if (showLoading) {
-    container.innerHTML = `<div class="loading">Loading available elections...</div>`;
+    container.innerHTML = `
+      <div class="loading">
+        Loading available elections...
+      </div>
+    `;
   }
 
   try {
-    const result = await callFunction("ayli-student-election-info", {
-      ayli_id: currentStudent.ayli_id,
-      password: storedPassword
-    });
+    const result = await callFunction(
+      "ayli-student-election-info",
+      {
+        ayli_id: currentStudent.ayli_id,
+        password: storedPassword
+      }
+    );
 
     if (!result.success) {
-      throw new Error(result.error || "Unable to load election information.");
+      throw new Error(
+        result.error ||
+        "Unable to load election information."
+      );
     }
 
     currentStudent = result.student;
@@ -1348,6 +1952,8 @@ async function refreshElectionData(showLoading = true) {
         ${escapeHTML(error.message)}
       </div>
     `;
+
+    throw error;
   }
 }
 
@@ -1359,23 +1965,38 @@ async function initializeElectionCentre() {
   if (!storedAyliId || !storedPassword) {
     document.getElementById("studentInfo").innerHTML = `
       <h2>Student Login Required</h2>
-      <p>Your student login session could not be verified.</p>
-      <a href="student-login.html" class="btn">Go to Student Login</a>
+
+      <p>
+        Your student login session could not be verified.
+        Please log in again.
+      </p>
+
+      <a href="student-login.html" class="btn">
+        Go to Student Login
+      </a>
     `;
 
     document.getElementById("electionsContainer").innerHTML = "";
+
     document.getElementById("applicationsContainer").innerHTML = "";
+
     return;
   }
 
   try {
-    const result = await callFunction("ayli-student-election-info", {
-      ayli_id: storedAyliId,
-      password: storedPassword
-    });
+    const result = await callFunction(
+      "ayli-student-election-info",
+      {
+        ayli_id: storedAyliId,
+        password: storedPassword
+      }
+    );
 
     if (!result.success) {
-      throw new Error(result.error || "Unable to verify your student account.");
+      throw new Error(
+        result.error ||
+        "Unable to verify your student account."
+      );
     }
 
     currentStudent = result.student;
@@ -1398,16 +2019,23 @@ async function initializeElectionCentre() {
   } catch (error) {
     document.getElementById("studentInfo").innerHTML = `
       <h2>Unable to Load Election Centre</h2>
+
       <p>${escapeHTML(error.message)}</p>
-      <a href="student-login.html" class="btn">Return to Student Login</a>
+
+      <a href="student-login.html" class="btn">
+        Return to Student Login
+      </a>
     `;
 
     document.getElementById("electionsContainer").innerHTML = "";
+
     document.getElementById("applicationsContainer").innerHTML = "";
   }
 }
 
+// Start the student election centre.
 initializeElectionCentre();
+
 </script>
 
 </body>
